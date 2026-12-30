@@ -7,6 +7,7 @@ import { principles } from "../core/principles.ts";
 import type { Workspace } from "../core/workspace.ts";
 import { canvasContext, loadImage } from "./raster.ts";
 import { verdictStyle } from "./stage.ts";
+import { badgePlacer } from "./badges.ts";
 
 type Drawing =
   | { kind: "rect"; box: Rect; fill: string; stroke?: string; dash?: readonly number[] }
@@ -101,6 +102,7 @@ function renderFigure(fig: Doc, label: string, offsetX: number): Scene {
     const style = verdictStyle[fig.marks[annotation.number - 1].verdict];
     items.push({ kind: "line", points: annotation.leader.map(translate), color: style.color, dash: style.dash });
   }
+  const placeBadge = badgePlacer(layout.image);
   for (const annotation of layout.marks) {
     const mark = fig.marks[annotation.number - 1];
     const style = verdictStyle[mark.verdict];
@@ -110,10 +112,12 @@ function renderFigure(fig: Doc, label: string, offsetX: number): Scene {
       items.push({ kind: "rect", box: translate(region), fill: "none", stroke: style.color, dash: style.dash });
     }
     const badgeWidth = Math.max(19, String(annotation.number).length * 9 + 9);
-    const badgex = Math.max(layout.image.x, Math.min(layout.image.x + layout.image.width - badgeWidth, region.x + region.width - badgeWidth));
-    const badgey = Math.max(layout.image.y, Math.min(layout.image.y + layout.image.height - 20, region.y - 8));
-    items.push({ kind: "rect", box: translate({ x: badgex, y: badgey, width: badgeWidth, height: 20 }), fill: style.color });
-    text(badgex + 4, badgey + shift + 14, String(annotation.number), 12, "#fff", true);
+    const badge = placeBadge(region, badgeWidth, 20);
+    if (!region.width && !region.height) {
+      items.push({ kind: "rect", box: translate({ x: region.x - 2, y: region.y - 2, width: 4, height: 4 }), fill: style.color });
+    }
+    items.push({ kind: "rect", box: translate(badge), fill: style.color });
+    text(badge.x + 4, badge.y + shift + 14, String(annotation.number), 12, "#fff", true);
 
     const { card } = annotation;
     items.push({ kind: "rect", box: translate(card), fill: surface });

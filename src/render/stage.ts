@@ -4,6 +4,7 @@ import type { Doc, Mark, Region } from "../core/document.ts";
 import type { Point } from "../core/layout.ts";
 import type { RGB } from "../core/contrast.ts";
 import { canvasContext, loadImage } from "./raster.ts";
+import { badgePlacer } from "./badges.ts";
 
 export const verdictStyle = {
   good: { label: "Good", icon: "✓", color: "#225b44", dash: [] },
@@ -30,7 +31,7 @@ export function createStage(
   let origin: Point | undefined;
   let pointer: number | undefined;
 
-  function drawMark(region: Region, verdict: Mark["verdict"], number?: number) {
+  function drawMark(region: Region, verdict: Mark["verdict"], place: ReturnType<typeof badgePlacer>, number?: number) {
     const style = verdictStyle[verdict];
     const size = Math.max(14, Math.min(24, canvas.width / 30));
     const x = region.x * canvas.width;
@@ -46,21 +47,22 @@ export function createStage(
     const label = String(number);
     ctx.font = `bold ${size * 0.64}px system-ui`;
     const badgeWidth = Math.max(size, ctx.measureText(label).width + 9);
-    const bx = Math.max(0, Math.min(canvas.width - badgeWidth, x + w - badgeWidth));
-    const by = Math.max(0, Math.min(canvas.height - size, y - size / 2));
+    const badge = place({ x, y, width: w, height: h }, badgeWidth, size);
     ctx.fillStyle = style.color;
-    ctx.fillRect(bx, by, badgeWidth, size);
+    if (!w && !h) ctx.fillRect(x - 2, y - 2, 4, 4);
+    ctx.fillRect(badge.x, badge.y, badgeWidth, size);
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, bx + badgeWidth / 2, by + size / 2);
+    ctx.fillText(label, badge.x + badgeWidth / 2, badge.y + size / 2);
   }
 
   function paint(draft?: Region) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (image) ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    doc.marks.forEach((mark, index) => drawMark(mark.region, mark.verdict, index + 1));
-    if (draft) drawMark(draft, "depends");
+    const place = badgePlacer({ x: 0, y: 0, width: canvas.width, height: canvas.height });
+    doc.marks.forEach((mark, index) => drawMark(mark.region, mark.verdict, place, index + 1));
+    if (draft) drawMark(draft, "depends", place);
   }
   paint();
   if (doc.image.dataUrl) {

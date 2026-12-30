@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { badgePlacer } from "../src/render/badges.ts";
 import { compareContrast, contrastRatio, relativeLuminance } from "../src/core/contrast.ts";
 import { principles, searchPrinciples } from "../src/core/principles.ts";
 import { imageDataUrlPattern, maxImageDataUrlLength, parseDocument, validateDocument } from "../src/core/validation.ts";
@@ -123,4 +124,17 @@ test("WCAG contrast math uses sRGB luminance and the unrounded ratio", () => {
   assert.equal(compareContrast([119, 119, 119], white, "large-text").minimum, 3);
   assert.equal(compareContrast([119, 119, 119], white, "non-text").criterion, "1.4.11");
   assert.throws(() => relativeLuminance([Infinity, 0, 0]), RangeError);
+});
+
+test("number badges near the same point use nearby clear space", () => {
+  const place = badgePlacer({ x: 0, y: 0, width: 160, height: 100 });
+  const point = { x: 80, y: 50, width: 0, height: 0 };
+  const badges = Array.from({ length: 5 }, () => place(point, 20, 20));
+  for (const [index, badge] of badges.entries()) {
+    assert.ok(badge.x >= 0 && badge.y >= 0 && badge.x + badge.width <= 160 && badge.y + badge.height <= 100);
+    for (const other of badges.slice(index + 1)) {
+      assert.ok(badge.x + badge.width <= other.x || other.x + other.width <= badge.x ||
+        badge.y + badge.height <= other.y || other.y + other.height <= badge.y);
+    }
+  }
 });
