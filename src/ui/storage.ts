@@ -14,10 +14,14 @@ function openDatabase() {
   });
 }
 
-async function disk<T>(
-  mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>,
+async function availableDatabase(): Promise<IDBDatabase | undefined> {
+  if (!("indexedDB" in globalThis)) return undefined;
+  return openDatabase().catch(() => undefined);
+}
+
+function disk<T>(
+  db: IDBDatabase, mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
-  const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction("workspace", mode);
     const request = action(transaction.objectStore("workspace"));
@@ -28,22 +32,19 @@ async function disk<T>(
 }
 
 export async function readLocal(): Promise<unknown> {
-  try {
-    return await disk("readonly", store => store.get(key));
-  } catch {
-    const saved = localStorage.getItem(key);
-    return saved === null ? undefined : JSON.parse(saved);
-  }
+  const db = await availableDatabase();
+  if (db) return disk(db, "readonly", store => store.get(key));
+  const saved = localStorage.getItem(key);
+  return saved === null ? undefined : JSON.parse(saved);
 }
 
 export async function writeLocal(value: Workspace | null): Promise<void> {
-  try {
-    if (value) await disk("readwrite", store => store.put(value, key));
-    else await disk("readwrite", store => store.delete(key));
-  } catch {
-    if (value) localStorage.setItem(key, JSON.stringify(value));
-    else localStorage.removeItem(key);
-    return;
+  const db = await availableDatabase();
+  if (value) {
+    if (db) await disk(db, "readwrite", store => store.put(value, key));
+    else localStorage.setItem(key, JSON.stringify(value));
+  } else {
+    if (db) await disk(db, "readwrite", store => store.delete(key));
+    localStorage.removeItem(key);
   }
-  try { localStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
 }

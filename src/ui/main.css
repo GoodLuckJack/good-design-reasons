@@ -7,6 +7,7 @@
   --ink: #202a26;
   --muted: #4b5a52;
   --line: #b0b8ae;
+  --control-line: #788477;
   --soft: #e9ede5;
   --accent: #264f40;
   --on-accent: #fff;
@@ -23,6 +24,7 @@
     --ink: #f1f3ed;
     --muted: #c0c9c1;
     --line: #727e72;
+    --control-line: #89988c;
     --soft: #303b34;
     --accent: #b1ddc1;
     --on-accent: #172a1f;
@@ -42,7 +44,7 @@ h1 { font-size: clamp(1.35rem, 2.25vw, 2rem); line-height: 1.2; }
 h2 { font-size: 1.15rem; }
 button, select, input, textarea { font: inherit; }
 button, select, input, textarea {
-  color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--control-line); border-radius: 4px;
 }
 button, select, input { min-height: 44px; }
 button { padding: .45rem .75rem; cursor: pointer; }

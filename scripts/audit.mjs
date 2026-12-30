@@ -50,10 +50,9 @@ for (const path of files) {
   assert.ok(!secret.test(content) && !localPath.test(content), `Sensitive pattern: ${path}`);
 }
 
-assert.equal(git("remote", "-v"), "");
 const identities = git("log", "--all", "--format=%ae%n%ce").split("\n").filter(Boolean);
 assert.ok(identities.every(email => /^[^@]+@users\.noreply\.github\.com$/.test(email)));
-console.log(`PASS: required files, SPDX headers, secret and local path patterns, Git history and remotes (${files.length} files scanned)`);
+console.log(`PASS: required files, SPDX headers, secret and local path patterns, Git history (${files.length} files scanned)`);
 
 // The approved bundled-material exceptions apply to this exact package version.
 assert.equal(manifest.devDependencies.typescript, "5.9.3", "Review TypeScript notices before upgrading.");

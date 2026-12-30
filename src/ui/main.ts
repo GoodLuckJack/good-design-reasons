@@ -336,8 +336,9 @@ file.onchange = () => {
   if (chosen) void openFile(chosen);
 };
 let opening = false;
+let deleting = false;
 async function openFile(chosen: File) {
-  if (opening) return;
+  if (opening || deleting) return;
   opening = true;
   const target = side;
   const original = current();
@@ -348,13 +349,13 @@ async function openFile(chosen: File) {
       const parsed = parseWorkspace(JSON.parse(await chosen.text()));
       const sanitize = async (doc: Doc) => ({ ...doc, image: await sanitizeEmbeddedImage(doc.image) });
       const opened = workspace(await sanitize(parsed.before), parsed.after ? await sanitize(parsed.after) : undefined);
-      if (original !== current()) throw new Error("The figure changed while opening. Try again.");
+      if (deleting || original !== current()) throw new Error("The figure changed while opening. Try again.");
       side = "before";
       replace(opened, "Figure opened.");
     } else {
       const title = chosen.name.replace(/\.[^.]+$/, "").trim() || "Untitled design";
       const image = await sanitizeRaster(chosen, title);
-      if (original !== current()) throw new Error("The figure changed while opening. Try again.");
+      if (deleting || original !== current()) throw new Error("The figure changed while opening. Try again.");
       side = target;
       changeFigure({ image, title, marks: [] }, "Image opened. You can now add marks.");
     }
@@ -457,14 +458,28 @@ button("use-size").onclick = () => {
 };
 
 button("delete-data").onclick = async () => {
-  if (!confirm("Delete the saved figures and undo history from this device?")) return;
+  if (deleting || !confirm("Delete the saved figures and undo history from this device?")) return;
   changed = true;
-  journal.reset(initial());
-  side = "before";
-  finishDraft(false);
-  paint();
-  select("examples").value = "0";
-  if (await saveOnDevice(null)) post("Local figure and undo history cleared.");
+  deleting = true;
+  button("delete-data").disabled = true;
+  byId("workspace").inert = true;
+  const header = document.querySelector("header")!;
+  header.inert = true;
+  try {
+    if (!(await saveOnDevice(null))) return;
+    journal.reset(initial());
+    side = "before";
+    finishDraft(false);
+    paint();
+    select("examples").value = "0";
+    post("Local figure and undo history cleared.");
+  } finally {
+    deleting = false;
+    byId("workspace").inert = false;
+    header.inert = false;
+    button("delete-data").disabled = false;
+    button("delete-data").focus();
+  }
 };
 
 button("export").onclick = async () => {

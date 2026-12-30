@@ -61,6 +61,30 @@ for (const name of selected) {
         assert.match(file.suggestedFilename(), /\.(png|pdf|svg|md|json)$/);
         assert.ok((await readFile(await file.path())).length > 20);
       }
+      const supportsIdb = await page.evaluate(async () => {
+        try {
+          const database = await new Promise((resolve, reject) => {
+            const request = indexedDB.open("good-design-reasons-v1", 1);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          database.close();
+          const transaction = IDBDatabase.prototype.transaction;
+          IDBDatabase.prototype.transaction = function (name, mode, options) {
+            if (mode === "readwrite") throw new DOMException("Test transaction failure", "InvalidStateError");
+            return transaction.call(this, name, mode, options);
+          };
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      if (supportsIdb) {
+        page.once("dialog", dialog => dialog.accept());
+        await page.getByRole("button", { name: "Delete local data" }).click();
+        await page.getByText("The browser could not delete its saved data.", { exact: true }).waitFor();
+        await page.getByText("The label disappears.", { exact: true }).waitFor();
+      }
       await page.setViewportSize({ width: 390, height: 844 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
       assert.deepEqual(errors, []);
