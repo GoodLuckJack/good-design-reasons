@@ -76,7 +76,7 @@ function preferredTheme(): Doc["style"]["theme"] {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-const exampleScale = 2;
+const exampleScale = 4;
 const exampleLogicalW = 780;
 const exampleLogicalH = 565;
 

@@ -613,7 +613,7 @@ button("preview").onclick = async () => {
   previewStatus.textContent = "";
   try {
     const scene = createScene(current());
-    const previewScale = Math.min(2, Math.max(1, window.devicePixelRatio || 2));
+    const previewScale = Math.min(3, Math.max(2, window.devicePixelRatio || 2));
     const figure = await drawScene(scene, previewScale);
     figure.style.width = scene.width + "px";
     figure.setAttribute("role", "img");
@@ -646,7 +646,7 @@ button("preview-export").onclick = () => void runExport(button("preview-export")
 button("export").onclick = () => void runExport(button("export"));
 
 function upgradeLegacyExample(doc: Doc): Doc {
-  if (doc.image.width !== 780 || doc.image.height !== 565) return doc;
+  if (doc.image.width >= 3120) return doc;
   for (let i = 0; i < comparisonExampleIndex; i++) {
     const fresh = exampleDocument(i);
     if (fresh.image.alt === doc.image.alt) return { ...doc, image: fresh.image };

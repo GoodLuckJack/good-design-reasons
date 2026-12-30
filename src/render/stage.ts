@@ -46,9 +46,9 @@ export function createStage(
   const uiH = uiW * aspect;
 
   function computeBufferSize(cssWidthHint = 0) {
-    const dpr = typeof window !== "undefined" ? Math.min(3, Math.max(2, window.devicePixelRatio || 2)) : 2;
-    const minDisplayW = Math.round((cssWidthHint > 0 ? cssWidthHint : 960) * dpr);
-    let targetW = Math.max(doc.image.width, minDisplayW);
+    const dpr = typeof window !== "undefined" ? Math.min(4, Math.max(2, window.devicePixelRatio || 2)) : 2;
+    const cssW = cssWidthHint > 0 ? cssWidthHint : 1100;
+    let targetW = Math.round(cssW * dpr);
     let targetH = Math.round(targetW * aspect);
     const maxEdge = Math.max(targetW, targetH);
     if (maxEdge > maxStageEdge) {
@@ -85,7 +85,7 @@ export function createStage(
     const rect = canvas.getBoundingClientRect();
     if (!rect.width) return false;
     const next = computeBufferSize(rect.width);
-    if (Math.abs(canvas.width - next.width) > 4 || Math.abs(canvas.height - next.height) > 4) {
+    if (canvas.width !== next.width || canvas.height !== next.height) {
       canvas.width = next.width;
       canvas.height = next.height;
       return true;
