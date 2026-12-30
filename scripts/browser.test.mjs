@@ -58,7 +58,10 @@ for (const name of selected) {
         });
       });
       await page.getByRole("button", { name: "Copy PNG", exact: true }).click();
-      await page.getByText(/PNG copied to clipboard. Paste/).waitFor();
+      // Encoding the full-resolution PNG can take longer on headless runners.
+      const copyStatus = page.locator("#preview-status").filter({ hasText: /.+/ });
+      await copyStatus.waitFor({ timeout: 15_000 });
+      assert.match(await copyStatus.innerText(), /PNG copied to clipboard. Paste/);
       assert.equal(await page.locator("html").getAttribute("data-clipboard-gesture"), "true");
       assert.ok(Number(await page.locator("html").getAttribute("data-clipboard-png")) > 1000);
       await page.evaluate(() => { delete navigator.clipboard.write; });

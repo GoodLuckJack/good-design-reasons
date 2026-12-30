@@ -14,6 +14,10 @@ Firefox verification, plus owner confirmation of the public repository URL.
 | Installed Firefox 146 | PASS for local browser smoke: visible image, adding a mark, undo, redo, comparison and producing all five export payloads. This is smaller than the Playwright suite. |
 | Assets and history | Automated tracked-file and history scans found no matches for credential patterns, machine paths, personal email patterns or the reviewed employer/internal names. Visually reviewed the three fictional example images. No PNG EXIF chunks in the refreshed assets. |
 
+The clipboard assertion waits up to 15 seconds for PNG encoding and reports
+the app’s actual feedback when copying fails. The original 5-second wait
+timed out in a fresh Chromium run.
+
 The browser suite also covers import by file, drag or paste, keyboard
 annotations, Bad-mark validation, clipboard rendering, comparison, saved
 workspaces, clearing local data, 390 px reflow, axe-core, hostile raster/SVG/
