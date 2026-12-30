@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use Good Design Reasons or cite figures made with it, please cite it as below."
 title: Good Design Reasons
 type: software
 authors:
   - name: GoodLuckJack
-version: 0.1.0-dev
+version: 0.1.0
 license: MIT

@@ -63,6 +63,14 @@ async function figurePdf(canvas: HTMLCanvasElement, width: number, height: numbe
   return new Blob(parts, { type: "application/pdf" });
 }
 
+export async function copyFigurePng(workspace: Workspace): Promise<void> {
+  if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
+    throw new Error("Clipboard image copy is unavailable in this browser. Use Export to download PNG.");
+  }
+  const blob = await encodeRaster(await drawScene(createScene(workspace), 2), "image/png");
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+}
+
 export async function exportFigure(workspace: Workspace, format: string): Promise<void> {
   if (format === "json" || format === "svg") {
     const clean = async (doc: Doc) => ({ ...doc, image: await cleanEmbeddedMetadata(doc.image) });

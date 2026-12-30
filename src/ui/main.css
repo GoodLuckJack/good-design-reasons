@@ -177,6 +177,8 @@ summary { cursor: pointer; padding-block: .63rem; min-height: 44px; }
   border-radius: 12px; padding: clamp(.7rem, 2vw, 1.3rem);
 }
 #figure-preview::backdrop { background: rgb(24 17 34 / 68%); }
-.preview-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .75rem; }
+.preview-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem; margin-bottom: .5rem; }
 .preview-heading form { margin: 0; padding: 0; border: 0; }
+.preview-status { color: var(--muted); font-size: .82rem; margin: 0 0 .55rem; min-height: 1.2em; }
+.preview-status:empty { display: none; }
 #preview-image canvas { display: block; max-width: 100%; height: auto; margin-inline: auto; border: 1px solid var(--line); }

@@ -1,15 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
-- Add the strict TypeScript foundation and single-file offline build.
-- Record the M0 validation method, dependency provenance and license policy.
-- Define version 1 figure documents and JSON Schema with structured validation.
-- Add 24 source-linked principles, WCAG contrast calculations and callout layout.
-- Exercise all three layout modes with 2,000 reproducible random cases.
-- Add the offline editor, six fictional examples, evidence tools, and local history.
-- Add before-and-after comparison and all five export formats.
-- Inspect and normalize raster uploads and remove metadata from exported images.
-- Refine the editor workspace and add quick instructions, verdict filters, and a figure preview.
-- Add a four-step workflow guide, click-badge-to-edit selection, a built-in Before & after fictional example, and screenshot limitation notes for size evidence.
-- Redesign single-figure and Before & after visual exports for portfolio slides with edge-anchored leaders, structured card hierarchy, and WCAG reference footers.
+- Build a strict TypeScript, zero-runtime-dependency, single-file offline HTML critique editor with SHA-256 CSP and `connect-src 'none'`.
+- Define portable version 1 figure and comparison JSON Schemas with structured RFC 6901 validation errors.
+- Include 24 searchable, WCAG 2.2 source-linked design principles, exact sRGB contrast ratio math, and screenshot target-size measurement with explicit approximation caveats.
+- Add six fictional UI examples plus a built-in `Reedloop Ferry · Before & after` redesign comparison.
+- Support click/drag annotation, click-badge-to-edit selection, keyboard coordinate entry, verdict filters, undo/redo, and device-local persistence.
+- Render slide-ready single-figure and unified Before & after exports with edge-anchored leaders, structured `WHAT`/`WHY`/`TRY`/`EVIDENCE` cards, WCAG reference footers, one-click `Copy PNG` to clipboard in preview, and EXIF/GPS-free PNG 2×, PDF, SVG, Markdown, and JSON exports.
+- Document provenance, third-party development notices, MIT licensing, and citation metadata.

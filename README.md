@@ -1,67 +1,95 @@
-# Good Design Reasons: annotate good and bad design
+# Good Design Reasons
 
-A free, offline-first tool to annotate UI screenshots, explain why a design
-works or fails, back decisions with measurable evidence, and export slide-ready
-figures for portfolio case studies and design reviews.
+**Turn UI screenshots into slide-ready design critiques — offline, evidence-backed, and private.**
 
-## Try it locally
+Good Design Reasons is a free, single-file HTML tool for product designers, UX researchers, and design leads who want to explain *why* a design works or fails, back judgments with measurable contrast and target-size evidence, and export clean figures directly into portfolio decks and design reviews.
 
-Use Node.js 22.6 or newer. Run `npm ci` and `npm run build`, then open
-`dist/index.html` in a browser. The single HTML file can be moved and opened
-offline with a double click. It opens on an original fictional example with
-measured evidence so you can inspect a Good and a Bad mark immediately.
+No accounts. No AI scoring. No cloud uploads. Every screenshot stays on your machine.
 
-- **Import:** Open a PNG, JPEG, WebP or previously exported JSON figure, drop or paste an image, or pick a built-in fictional example (including `Reedloop Ferry · Before & after`).
-- **Mark:** Click for a point, drag a region, click an existing numbered badge to edit it, or choose **New mark** to enter coordinates by keyboard.
-- **Explain:** Pick **Good**, **Bad**, or **Depends**, link one of 24 sourced WCAG 2.2 principles (or a custom rationale), and attach approximate contrast or target-size evidence. Each **Bad** mark requires a suggested change.
-- **Compare:** Use **Before & after** for a two-screen redesign comparison with independent marks and a unified side-by-side export.
-- **Preview & export:** Open **Preview figure** to inspect the standalone slide layout, then export PNG at 2×, PDF, SVG, Markdown, or editable JSON.
-- **Privacy:** Imported images stay on your device. Raster imports are normalized to static pixels and EXIF/GPS metadata is stripped from exports. Use **Delete local data** to clear saved figures and undo history.
+---
 
-Imported images must fit within 12 MiB, 8,192 pixels per side and 24 megapixels.
-Screenshot contrast and target-size measurements are approximate because of
-antialiasing and scaling; verify colors and hit areas in the implemented UI.
+## What you can export
 
-## Checks
+### 1. Portfolio & design-review slide figure
+Annotate a screen with numbered **Good**, **Bad**, or **Depends** callouts, attach sourced WCAG 2.2 principles and approximate measurements, and export a 2× PNG (or copy it straight to your clipboard from **Preview figure**) ready to drop into Slides, Keynote, or Figma.
 
-Run `npm run check` for strict TypeScript, the offline build, core tests and
-repository audits. Run `npx playwright-core install chromium firefox webkit` and
-`npm run test:browser` for the browser workflows. Set `GDR_BROWSER` to
-`chromium`, `firefox` or `webkit` to select one engine.
+![Portfolio slide export example showing Mosskiln Studio signup annotations with measured evidence](docs/images/portfolio-slide-example.png)
 
-## Figure format
+### 2. Unified Before & after comparison
+Show a redesign side by side in one balanced figure, with independent numbered callouts on each screen and a single reference footer.
 
-The [figure schema](schema/document-v1.schema.json) describes a portable
-figure. The [comparison schema](schema/comparison-v1.schema.json) wraps two
-figures. A document may omit embedded image bytes. Runtime validation also
-checks unique mark IDs, complete image-region bounds, and base64 payload
-length. Errors have a code, an RFC 6901 JSON Pointer, and a message.
+![Before and after comparison export example showing Reedloop Ferry ticket flow improvements](docs/images/before-after-example.png)
 
-## Credits
+### 3. Clean, screenshot-first editor
+A four-step strip (**Import → Mark → Explain → Preview & export**) guides first-time users from opening a screenshot to exporting a figure in minutes.
 
-GoodLuckJack provided the product brief and direction. OpenAI Codex and Google
-Gemini assisted with development. Development tools include esbuild, TypeScript,
-Playwright Core, and axe-core. See [third-party notices](THIRD_PARTY_NOTICES.txt),
-[provenance](docs/PROVENANCE.md), and [references](docs/REFERENCES.md) for
-dependencies and source material.
+![Good Design Reasons desktop workspace with four-step guide, canvas annotations, and critique panel](docs/images/editor-workspace.png)
+
+---
+
+## Try it in 30 seconds (no install required for the built file)
+
+If you have a built `dist/index.html` (from a release download or after running `npm run build`), **double-click `dist/index.html`** in any modern browser. It runs completely offline with zero runtime dependencies and opens on an original fictional example (`Mosskiln Studio`) so you can inspect a **Good** and a **Bad** mark right away.
+
+1. **Import:** Open a PNG, JPEG, WebP, or previously exported JSON figure, drag-and-drop or paste an image from your clipboard, or switch to a built-in fictional example (including `Reedloop Ferry · Before & after`).
+2. **Mark:** Click on the screenshot for a point, drag a rectangle for a region, click any numbered badge to edit it, or choose **New mark** to enter coordinates by keyboard.
+3. **Explain:** Label each mark **Good**, **Bad**, or **Depends**, link one of 24 sourced WCAG 2.2 principles (or write a custom rationale), and attach approximate contrast or target-size evidence. Every **Bad** mark requires a concrete suggested change.
+4. **Preview & export:** Open **Preview figure** to verify the standalone slide layout, click **Copy PNG** to paste straight into your deck, or export **PNG 2×**, **PDF**, **SVG**, **Markdown**, or editable **JSON**.
+
+### Privacy & measurement limits
+- **Local-only:** Imported images never leave your browser. Raster imports are normalized to static pixels, and EXIF/GPS metadata is stripped from exports. Use **Delete local data** anytime to clear saved figures and undo history.
+- **Import limits:** Images must fit within 12 MiB, 8,192 pixels per side, and 24 megapixels.
+- **Approximate measurements:** Contrast and target-size values are sampled from screenshot pixels and may shift due to antialiasing or scaling. Always verify exact colors and hit areas in the implemented UI.
+
+---
+
+## Build from source
+
+Requires **Node.js 22.6 or newer**.
+
+```bash
+npm ci
+npm run build
+```
+
+Then open `dist/index.html` in your browser.
+
+### Verification & tests
+
+```bash
+# Strict TypeScript, single-file offline build, unit/layout tests, and repo audit
+npm run check
+
+# Browser end-to-end checks (Chromium, Firefox, WebKit)
+npx playwright-core install chromium firefox webkit
+npm run test:browser
+```
+
+Set `GDR_BROWSER` to `chromium`, `firefox`, or `webkit` to run a single browser engine.
+
+---
+
+## Portable figure format
+
+The [figure schema](schema/document-v1.schema.json) defines a portable single-screen critique, and the [comparison schema](schema/comparison-v1.schema.json) wraps two figures for Before & after mode. Documents may omit embedded image bytes. Runtime validation checks unique mark IDs, complete image-region bounds, and base64 payload length, returning structured errors with a code, an RFC 6901 JSON Pointer, and a message.
+
+## Credits & notices
+
+GoodLuckJack provided the product brief and direction. OpenAI Codex and Google Gemini assisted with development. Build and test tools include `esbuild`, `typescript`, `playwright-core`, and `axe-core` (all dev-only; zero runtime dependencies). See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), [docs/PROVENANCE.md](docs/PROVENANCE.md), and [docs/REFERENCES.md](docs/REFERENCES.md) for full dependency notices and principle citations.
 
 ## How to cite
 
-If you reference Good Design Reasons or cite figures made with it, include the
-project name, author, version, and repository link (once published), matching
-[`CITATION.cff`](CITATION.cff):
+If you reference Good Design Reasons or cite figures made with it, include the project name, author, version, and repository link (once published), matching [`CITATION.cff`](CITATION.cff):
 
 ```bibtex
 @software{goodluckjack_good_design_reasons,
   author  = {{GoodLuckJack}},
   title   = {Good Design Reasons},
-  version = {0.1.0-dev},
+  version = {0.1.0},
   license = {MIT}
 }
 ```
 
-If you reuse or adapt the source code directly, follow the [MIT License](LICENSE)
-and preserve the copyright notice (`Copyright (c) 2026 GoodLuckJack`) and
-permission notice.
+If you reuse or adapt the source code, follow the [MIT License](LICENSE) and preserve the copyright notice (`Copyright (c) 2026 GoodLuckJack`) and permission notice.
 
 Made with Good Design Reasons.

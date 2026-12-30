@@ -12,7 +12,7 @@ import {
 } from "../render/examples.ts";
 import { sanitizeEmbeddedImage, sanitizeRaster } from "../render/raster.ts";
 import { createStage, verdictStyle } from "../render/stage.ts";
-import { exportFigure } from "../render/export.ts";
+import { copyFigurePng, exportFigure } from "../render/export.ts";
 import { createScene, drawScene } from "../render/scene.ts";
 import { readLocal, writeLocal } from "./storage.ts";
 
@@ -549,12 +549,15 @@ async function runExport(trigger: HTMLButtonElement) {
 }
 
 const preview = byId<HTMLDialogElement>("figure-preview");
+const previewStatus = byId("preview-status");
 preview.addEventListener("close", () => {
   byId("preview-image").replaceChildren();
+  previewStatus.textContent = "";
   button("preview").focus();
 });
 button("preview").onclick = async () => {
   button("preview").disabled = true;
+  previewStatus.textContent = "";
   try {
     const figure = await drawScene(createScene(current()), 1);
     figure.setAttribute("role", "img");
@@ -570,6 +573,19 @@ button("preview").onclick = async () => {
   }
 };
 
+button("preview-copy").onclick = async () => {
+  const trigger = button("preview-copy");
+  trigger.disabled = true;
+  try {
+    await copyFigurePng(current());
+    previewStatus.textContent = "2× PNG copied to clipboard. Paste into Slides, Keynote, or Figma.";
+    post("2× PNG copied to clipboard.");
+  } catch (error) {
+    previewStatus.textContent = humanError(error);
+  } finally {
+    trigger.disabled = false;
+  }
+};
 button("preview-export").onclick = () => void runExport(button("preview-export"));
 button("export").onclick = () => void runExport(button("export"));
 
