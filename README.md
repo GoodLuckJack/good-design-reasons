@@ -17,6 +17,7 @@ offline. It starts with an annotated fictional example.
 - Click or drag on the image, or choose **New mark** and enter region coordinates by keyboard. Each Bad mark requires a suggested change.
 - Use **Before & after** for a second figure with its own annotations. Choose the side you want to edit before opening an image.
 - Pick two screenshot colors for approximate contrast or enter them as hex values. Set pixels per CSS pixel to use a region as size evidence.
+- Open **How to use** for the basic workflow, filter the critique by verdict, or use **Preview figure** to review the visual export layout.
 - Export PNG at 2×, PDF, SVG, Markdown or editable JSON. Markdown contains the written critique. PDF uses a raster page. SVG keeps the callouts as text and paths.
 - Use **Delete local data** to clear saved figures and undo history. Local saving depends on browser storage settings. Export JSON before moving the HTML or clearing browser data.
 

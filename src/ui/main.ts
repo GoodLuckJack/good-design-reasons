@@ -11,6 +11,7 @@ import { exampleDocument, exampleNames } from "../render/examples.ts";
 import { sanitizeEmbeddedImage, sanitizeRaster } from "../render/raster.ts";
 import { createStage, verdictStyle } from "../render/stage.ts";
 import { exportFigure } from "../render/export.ts";
+import { createScene, drawScene } from "../render/scene.ts";
 import { readLocal, writeLocal } from "./storage.ts";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -32,6 +33,14 @@ const initial = () => workspace(exampleDocument(0));
 const journal = createHistory(initial());
 
 let side: "before" | "after" = "before";
+let verdictFilter = "all";
+const filters = byId("workspace").querySelectorAll<HTMLButtonElement>("[data-filter]");
+filters.forEach(control => {
+  control.onclick = () => {
+    verdictFilter = control.dataset.filter ?? "all";
+    renderNotes();
+  };
+});
 let editing: Mark | undefined;
 let exactRegion = defaultRegion;
 let evidence: Mark["evidence"];
@@ -100,19 +109,23 @@ function renderNotes() {
   const doc = active();
   byId("notes-heading").textContent = current().after ?
     (side === "before" ? "Before critique" : "After critique") : "Design critique";
-  if (!doc.marks.length) {
-    const none = document.createElement("li");
-    none.textContent = "No marks yet.";
-    notes.append(none);
-  }
+  let visible = 0;
+  filters.forEach(control => {
+    control.setAttribute("aria-pressed", String(control.dataset.filter === verdictFilter));
+  });
   doc.marks.forEach((mark, index) => {
+    if (verdictFilter !== "all" && mark.verdict !== verdictFilter) return;
+    visible++;
     const item = document.createElement("li");
     item.className = "note " + mark.verdict;
     const head = document.createElement("div");
     head.className = "note-head";
     const label = document.createElement("strong");
     const style = verdictStyle[mark.verdict];
-    label.textContent = `${String(index + 1).padStart(2, "0")}  ${style.icon} ${style.label}`;
+    const number = document.createElement("span");
+    number.className = "note-number";
+    number.textContent = String(index + 1).padStart(2, "0");
+    label.append(number, `${style.icon} ${style.label}`);
     const edit = document.createElement("button");
     edit.textContent = "Edit";
     edit.setAttribute("aria-label", "Edit mark " + (index + 1));
@@ -135,6 +148,15 @@ function renderNotes() {
     item.append(head, fields);
     notes.append(item);
   });
+  byId("mark-count").textContent = verdictFilter === "all" ?
+    `${doc.marks.length} ${doc.marks.length === 1 ? "mark" : "marks"}` :
+    `${visible} of ${doc.marks.length} marks`;
+  if (!visible) {
+    const none = document.createElement("li");
+    none.className = "empty-notes";
+    none.textContent = doc.marks.length ? "No matching marks." : "Add a mark to start your critique.";
+    notes.append(none);
+  }
 }
 
 function showActive() {
@@ -287,6 +309,7 @@ form.onsubmit = event => {
     }
     return;
   }
+  if (verdictFilter !== "all" && verdictFilter !== verdict) verdictFilter = "all";
   changeFigure({ marks }, "Mark saved.");
   button("new-mark").focus();
 };
@@ -469,6 +492,7 @@ button("delete-data").onclick = async () => {
     if (!(await saveOnDevice(null))) return;
     journal.reset(initial());
     side = "before";
+    verdictFilter = "all";
     finishDraft(false);
     paint();
     select("examples").value = "0";
@@ -479,6 +503,28 @@ button("delete-data").onclick = async () => {
     header.inert = false;
     button("delete-data").disabled = false;
     button("delete-data").focus();
+  }
+};
+
+const preview = byId<HTMLDialogElement>("figure-preview");
+preview.addEventListener("close", () => {
+  byId("preview-image").replaceChildren();
+  button("preview").focus();
+});
+button("preview").onclick = async () => {
+  button("preview").disabled = true;
+  try {
+    const figure = await drawScene(createScene(current()), 1);
+    figure.setAttribute("role", "img");
+    figure.setAttribute("aria-label", "Export layout of " + current().before.title);
+    byId("preview-image").replaceChildren(figure);
+    button("preview").disabled = false;
+    button("preview").focus();
+    preview.showModal();
+  } catch (error) {
+    post("Could not preview. " + humanError(error));
+  } finally {
+    button("preview").disabled = false;
   }
 };
 

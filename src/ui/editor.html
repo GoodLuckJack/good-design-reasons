@@ -3,29 +3,42 @@
 <header class="masthead">
   <div class="identity">
     <span class="logo" aria-hidden="true"></span>
-    <div><h1>Good Design Reasons</h1><p>Annotate a design and explain why it is good or bad.</p></div>
+    <h1>Good Design Reasons</h1>
   </div>
   <div class="top-actions">
-    <label class="compact">Example <select id="examples" aria-label="Example"></select></label>
-    <label class="compact">Export <select id="export-format" aria-label="Export format">
+    <label class="visually-hidden" for="export-format">Export format</label>
+    <select id="export-format">
       <option value="png">PNG 2×</option><option value="pdf">PDF</option><option value="svg">SVG</option>
       <option value="markdown">Markdown</option><option value="json">JSON</option>
-    </select></label>
+    </select>
+    <button id="preview">Preview figure</button>
     <button class="primary" id="export">Export</button>
   </div>
 </header>
 <main id="workspace" tabindex="-1">
   <section class="workspace-bar" aria-label="Workspace controls">
     <div class="import">
-      <button id="open" class="secondary">Open image or JSON</button>
-      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,application/json,.json" hidden>
-      <p>Drop a file here or paste an image. Use images you have the right to share. Hide personal or confidential information first.</p>
+      <div class="import-actions">
+        <button id="open" class="secondary">Open image or JSON</button>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,application/json,.json" hidden>
+        <label class="visually-hidden" for="examples">Example</label>
+        <select id="examples"></select>
+      </div>
+      <p>Use images you have the right to share. Hide personal or confidential information first.</p>
     </div>
     <div class="history">
       <button id="undo">Undo</button><button id="redo">Redo</button>
       <button id="compare" aria-pressed="false">Before &amp; after</button>
     </div>
   </section>
+  <details class="quick-start">
+    <summary>How to use</summary>
+    <ol>
+      <li><strong>Open a design.</strong> Choose an example, open a screenshot, drop it into the workspace, or paste it.</li>
+      <li><strong>Mark what you notice.</strong> Click for a point, drag a region, or choose New mark. Pick a verdict and explain what you see and why it matters. For Bad marks, suggest a change.</li>
+      <li><strong>Export your critique.</strong> Use PNG or PDF to share the figure. Choose JSON to reopen it for editing.</li>
+    </ol>
+  </details>
   <p id="status" class="status" role="status"></p>
   <div class="workbench">
     <div class="design">
@@ -35,7 +48,7 @@
       </div>
       <div class="panels" id="panels"></div>
       <div class="stage-toolbar">
-        <p id="stage-help">Click the image for a point or drag to mark a region. Use New mark for numeric region controls.</p>
+        <p id="stage-help">Click for a point or drag to mark a region.</p>
         <div class="measure-actions">
           <button id="contrast" aria-pressed="false">Pick contrast colors</button>
           <button id="size">Measure size</button>
@@ -84,7 +97,16 @@
         <div class="form-actions"><button type="submit" class="primary">Save mark</button><button type="button" id="cancel">Cancel</button><button type="button" id="remove" hidden>Remove mark</button></div>
       </form>
       <section class="notes" aria-labelledby="notes-heading">
-        <h2 id="notes-heading">Design critique</h2>
+        <div class="notes-heading">
+          <h2 id="notes-heading">Design critique</h2>
+          <span id="mark-count"></span>
+        </div>
+        <div class="note-filters" role="group" aria-label="Filter annotations">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="good" aria-pressed="false">Good</button>
+          <button type="button" data-filter="bad" aria-pressed="false">Bad</button>
+          <button type="button" data-filter="depends" aria-pressed="false">Depends</button>
+        </div>
         <ol id="notes"></ol>
       </section>
     </aside>
@@ -94,3 +116,11 @@
   <p>Saved on this device when local storage is available.</p>
   <button id="delete-data">Delete local data</button>
 </footer>
+
+<dialog id="figure-preview" aria-labelledby="preview-heading">
+  <div class="preview-heading">
+    <h2 id="preview-heading">Figure preview</h2>
+    <form method="dialog"><button autofocus>Close</button></form>
+  </div>
+  <div id="preview-image"></div>
+</dialog>

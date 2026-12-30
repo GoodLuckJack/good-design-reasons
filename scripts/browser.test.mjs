@@ -34,6 +34,23 @@ for (const name of selected) {
         await page.setViewportSize({ width: 1440, height: 980 });
         await page.emulateMedia({ colorScheme: "light" });
       }
+      await page.getByText("How to use", { exact: true }).click();
+      await page.getByText("Mark what you notice.", { exact: true }).waitFor();
+      await page.getByText("How to use", { exact: true }).click();
+      const preview = page.getByRole("button", { name: "Preview figure" });
+      await preview.click();
+      await page.getByRole("dialog", { name: "Figure preview" }).getByRole("img").waitFor();
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog", { name: "Figure preview" }).waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.activeElement?.id === "preview");
+      const filters = page.getByRole("group", { name: "Filter annotations" });
+      await filters.getByRole("button", { name: "Bad", exact: true }).click();
+      assert.equal(await page.locator("#notes .note").count(), 1);
+      assert.equal(await page.locator("#notes .bad").count(), 1);
+      await filters.getByRole("button", { name: "Depends", exact: true }).click();
+      await page.getByText("No matching marks.", { exact: true }).waitFor();
+      await filters.getByRole("button", { name: "All", exact: true }).click();
+      assert.equal(await page.locator("#notes .note").count(), 2);
       await page.getByRole("button", { name: "New mark" }).focus();
       await page.keyboard.press("Enter");
       await page.getByLabel("Verdict").selectOption("bad");

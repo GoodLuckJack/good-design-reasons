@@ -10,3 +10,4 @@
 - Add the offline editor, six fictional examples, evidence tools, and local history.
 - Add before-and-after comparison and all five export formats.
 - Inspect and normalize raster uploads and remove metadata from exported images.
+- Refine the editor workspace and add quick instructions, verdict filters, and a figure preview.
