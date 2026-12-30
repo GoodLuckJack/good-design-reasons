@@ -1,7 +1,7 @@
 # Local release audit for v0.1.0
 
-Release status is **BLOCKED** pending real Safari and complete Playwright
-Firefox verification, plus owner confirmation of the public repository URL.
+Release candidates run the complete Playwright suite in GitHub Actions
+before the standalone artifact can be deployed to Pages.
 
 | Check | Observed result |
 |---|---|
@@ -10,8 +10,8 @@ Firefox verification, plus owner confirmation of the public repository URL.
 | `npm run test:browser` | 4 PASS in Chromium and WebKit, 2 Firefox tests blocked at browser launch by a macOS process-permission error |
 | Installed Chrome 159 | PASS, both complete browser workflows at 2× DPR. The visible 848.27 × 614.44 CSS px stage used a 1697 × 1229 backing store. Real clipboard readback yielded a 2252 × 1804 PNG. |
 | Playwright WebKit | PASS, both complete browser workflows, including live selection, clipboard PNG payload with active user gesture, and five file exports |
-| Installed Safari | PARTIAL, the offline page opened in installed Safari. Remote Automation was enabled, but native WebDriver timed out while creating the automation session. Native import, selection, clipboard and export checks remain pending. |
-| Installed Firefox 146 | PASS for local browser smoke: visible image, adding a mark, undo, redo, comparison and producing all five export payloads. This is smaller than the Playwright suite. |
+| Installed Safari | PASS for native feature checks. The exact offline page copied a PNG through Safari’s UI. An instrumented copy verified the 2× stage, PNG import, selection pixels, region creation and all five export payloads. Safari WebDriver timed out; the region test used synthetic pointer events. |
+| Installed Firefox 146 | PASS for local browser smoke: visible image, adding a mark, undo, redo, comparison and producing all five export payloads. A second native run also passed 2× stage, PNG import, selection pixels, region creation and all five export payloads using an instrumented copy. These are focused native tests. |
 | Assets and history | Automated tracked-file and history scans found no matches for credential patterns, machine paths, personal email patterns or the reviewed employer/internal names. Visually reviewed the three fictional example images. No PNG EXIF chunks in the refreshed assets. |
 
 The clipboard assertion waits up to 15 seconds for PNG encoding and reports
@@ -28,4 +28,4 @@ pixels. It does not test a real screen reader or time a first-time user.
 The build remains one offline HTML with a hash-based CSP and no runtime
 dependencies. The MIT license, SPDX headers, dependency notices, provenance
 and WCAG source register remain in the repository. The citation is version
-0.1.0. The public URL is pending owner confirmation.
+0.1.0. The repository URL is recorded in the citation.

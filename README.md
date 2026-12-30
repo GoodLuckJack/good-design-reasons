@@ -33,7 +33,9 @@ A four-step strip (**Import → Mark → Explain → Preview & export**) guides 
 
 ---
 
-## Try it in 30 seconds (no install required for the built file)
+## Try it in 30 seconds
+
+[Try online](https://goodluckjack.github.io/good-design-reasons/) · [Download the offline HTML](https://github.com/GoodLuckJack/good-design-reasons/releases/latest)
 
 If you have a built `dist/index.html` (from a release download or after running `npm run build`), **double-click `dist/index.html`** in any modern browser. It runs completely offline with zero runtime dependencies and opens on an original fictional example (`Mosskiln Studio`) so you can inspect a **Good** and a **Bad** mark right away.
 
