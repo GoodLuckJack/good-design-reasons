@@ -10,7 +10,7 @@ Firefox verification, plus owner confirmation of the public repository URL.
 | `npm run test:browser` | 4 PASS in Chromium and WebKit, 2 Firefox tests blocked at browser launch by a macOS process-permission error |
 | Installed Chrome 159 | PASS, both complete browser workflows at 2× DPR. The visible 848.27 × 614.44 CSS px stage used a 1697 × 1229 backing store. Real clipboard readback yielded a 2252 × 1804 PNG. |
 | Playwright WebKit | PASS, both complete browser workflows, including live selection, clipboard PNG payload with active user gesture, and five file exports |
-| Installed Safari | BLOCKED, Safari WebDriver reported that Allow Remote Automation was off. Playwright WebKit does not substitute for this check. |
+| Installed Safari | PARTIAL, the offline page opened in installed Safari. Remote Automation was enabled, but native WebDriver timed out while creating the automation session. Native import, selection, clipboard and export checks remain pending. |
 | Installed Firefox 146 | PASS for local browser smoke: visible image, adding a mark, undo, redo, comparison and producing all five export payloads. This is smaller than the Playwright suite. |
 | Assets and history | Automated tracked-file and history scans found no matches for credential patterns, machine paths, personal email patterns or the reviewed employer/internal names. Visually reviewed the three fictional example images. No PNG EXIF chunks in the refreshed assets. |
 
