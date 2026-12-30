@@ -7,3 +7,6 @@
 - Define version 1 figure documents and JSON Schema with structured validation.
 - Add 24 source-linked principles, WCAG contrast calculations and callout layout.
 - Exercise all three layout modes with 2,000 reproducible random cases.
+- Add the offline editor, six fictional examples, evidence tools, and local history.
+- Add before-and-after comparison and all five export formats.
+- Inspect and normalize raster uploads and remove metadata from exported images.

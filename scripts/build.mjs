@@ -14,11 +14,13 @@ const bundle = await build({
 });
 const script = bundle.outputFiles[0].text;
 const style = await readFile("src/ui/main.css", "utf8");
+const editor = await readFile("src/ui/editor.html", "utf8");
 const hash = text => createHash("sha256").update(text).digest("base64");
 
 const csp = [
   "default-src 'none'",
   "connect-src 'none'",
+  "img-src data: blob:",
   "base-uri 'none'",
   "form-action 'none'",
   `script-src 'sha256-${hash(script)}'`,
@@ -34,10 +36,7 @@ await writeFile("dist/index.html", `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Good Design Reasons</title>
 <style>${style}</style>
-<main>
-  <h1>Good Design Reasons</h1>
-  <p>Annotate a design and explain why it is good or bad.</p>
-</main>
+${editor}
 <script>${script}</script>
 </html>
 `);

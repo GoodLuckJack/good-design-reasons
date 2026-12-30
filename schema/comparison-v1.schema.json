@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: MIT",
+  "title": "Good Design Reasons before-and-after comparison version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "before", "after"],
+  "properties": {
+    "format": { "const": "good-design-reasons-comparison" },
+    "version": { "const": 1 },
+    "before": { "$ref": "./document-v1.schema.json" },
+    "after": { "$ref": "./document-v1.schema.json" }
+  }
+}

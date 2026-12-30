@@ -1,0 +1,96 @@
+<!-- SPDX-License-Identifier: MIT -->
+<a class="skip" href="#workspace">Skip to design</a>
+<header class="masthead">
+  <div class="identity">
+    <span class="logo" aria-hidden="true"></span>
+    <div><h1>Good Design Reasons</h1><p>Annotate a design and explain why it is good or bad.</p></div>
+  </div>
+  <div class="top-actions">
+    <label class="compact">Example <select id="examples" aria-label="Example"></select></label>
+    <label class="compact">Export <select id="export-format" aria-label="Export format">
+      <option value="png">PNG 2×</option><option value="pdf">PDF</option><option value="svg">SVG</option>
+      <option value="markdown">Markdown</option><option value="json">JSON</option>
+    </select></label>
+    <button class="primary" id="export">Export</button>
+  </div>
+</header>
+<main id="workspace" tabindex="-1">
+  <section class="workspace-bar" aria-label="Workspace controls">
+    <div class="import">
+      <button id="open" class="secondary">Open image or JSON</button>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,application/json,.json" hidden>
+      <p>Drop a file here or paste an image. Use images you have the right to share. Hide personal or confidential information first.</p>
+    </div>
+    <div class="history">
+      <button id="undo">Undo</button><button id="redo">Redo</button>
+      <button id="compare" aria-pressed="false">Before &amp; after</button>
+    </div>
+  </section>
+  <p id="status" class="status" role="status"></p>
+  <div class="workbench">
+    <div class="design">
+      <div class="design-heading">
+        <div><h2 id="figure-title"></h2><p id="figure-alt"></p></div>
+        <button id="new-mark" class="primary">New mark</button>
+      </div>
+      <div class="panels" id="panels"></div>
+      <div class="stage-toolbar">
+        <p id="stage-help">Click the image for a point or drag to mark a region. Use New mark for numeric region controls.</p>
+        <div class="measure-actions">
+          <button id="contrast" aria-pressed="false">Pick contrast colors</button>
+          <button id="size">Measure size</button>
+        </div>
+      </div>
+      <fieldset id="evidence-tools" hidden>
+        <legend>Measured evidence</legend>
+        <div class="settings-grid">
+          <label>Contrast target <select id="contrast-use"><option value="normal-text">Normal text</option><option value="large-text">Large text</option><option value="non-text">Non-text</option></select></label>
+          <label>Pixels per CSS px <input id="scale" type="number" min="0.01" max="1000" step="any" value="1"></label>
+          <label>First color <input id="color-a" value="#333333" maxlength="7" autocomplete="off"></label>
+          <label>Second color <input id="color-b" value="#ffffff" maxlength="7" autocomplete="off"></label>
+        </div>
+        <button id="use-colors" type="button">Compare colors</button>
+        <button id="use-size" type="button">Use region size</button>
+        <p id="measurement" role="status"></p>
+      </fieldset>
+      <details id="figure-settings">
+        <summary>Figure settings</summary>
+        <div class="settings-grid">
+          <label>Figure title <input id="title-edit" required></label>
+          <label>Image description <input id="alt-edit"></label>
+          <label>Figure theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          <label>Export layout <select id="layout"><option value="side">Side</option><option value="around">Around</option><option value="cards">Cards</option></select></label>
+        </div>
+      </details>
+    </div>
+    <aside aria-label="Critique">
+      <form id="mark-form" hidden novalidate>
+        <h2 id="form-heading">New mark</h2>
+        <label>Verdict <select id="verdict" required><option value="good">Good</option><option value="bad">Bad</option><option value="depends">Depends</option></select></label>
+        <label>What <textarea id="what" rows="2" required></textarea></label>
+        <label>Find a principle <input id="principle-query" type="search" placeholder="Search principles"></label>
+        <label>Principle <select id="principle"></select></label>
+        <p class="principle-guide" id="principle-guide"></p>
+        <label>Why <textarea id="why" rows="2" required></textarea></label>
+        <label>Try <textarea id="try" rows="2" aria-describedby="try-help"></textarea></label>
+        <p id="try-help">Required for Bad marks.</p>
+        <details id="region-settings">
+          <summary>Region coordinates</summary>
+          <p>Percent of image width or height. Set width and height to zero for a point.</p>
+          <div class="settings-grid" id="region-fields"></div>
+        </details>
+        <p id="form-evidence"></p>
+        <p id="form-error" role="alert"></p>
+        <div class="form-actions"><button type="submit" class="primary">Save mark</button><button type="button" id="cancel">Cancel</button><button type="button" id="remove" hidden>Remove mark</button></div>
+      </form>
+      <section class="notes" aria-labelledby="notes-heading">
+        <h2 id="notes-heading">Design critique</h2>
+        <ol id="notes"></ol>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="footer">
+  <p>Saved on this device when local storage is available.</p>
+  <button id="delete-data">Delete local data</button>
+</footer>
