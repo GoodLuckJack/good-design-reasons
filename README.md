@@ -87,7 +87,7 @@ GoodLuckJack provided the product brief and direction. OpenAI Codex and Google G
 
 ## How to cite
 
-If you reference Good Design Reasons or cite figures made with it, include the project name, author, version, and repository link (once published), matching [`CITATION.cff`](CITATION.cff):
+If you reference Good Design Reasons or cite figures made with it, include the project name, author, version, and repository link, matching [`CITATION.cff`](CITATION.cff):
 
 ```bibtex
 @software{goodluckjack_good_design_reasons,

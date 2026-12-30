@@ -7,7 +7,7 @@ before the standalone artifact can be deployed to Pages.
 |---|---|
 | `npm run check` | PASS, strict TypeScript, single-file build, 9 tests including 2,000 seeded layout cases, and repository audit |
 | Gemini handoff and local official copy | PASS, both copies moved to the handoff tip with `git fsck --full` passing |
-| `npm run test:browser` | 4 PASS in Chromium and WebKit, 2 Firefox tests blocked at browser launch by a macOS process-permission error |
+| `npm run test:browser` | 6 PASS on GitHub Actions across Chromium, Firefox and WebKit ([run 52712740922](https://github.com/GoodLuckJack/good-design-reasons/actions/runs/52712740922)). On this Mac, the bundled Firefox was blocked at browser launch by a process-permission error. |
 | Installed Chrome 159 | PASS, both complete browser workflows at 2× DPR. The visible 848.27 × 614.44 CSS px stage used a 1697 × 1229 backing store. Real clipboard readback yielded a 2252 × 1804 PNG. |
 | Playwright WebKit | PASS, both complete browser workflows, including live selection, clipboard PNG payload with active user gesture, and five file exports |
 | Installed Safari | PASS for native feature checks. The exact offline page copied a PNG through Safari’s UI. An instrumented copy verified the 2× stage, PNG import, selection pixels, region creation and all five export payloads. Safari WebDriver timed out; the region test used synthetic pointer events. |
