@@ -8,7 +8,7 @@ import { validateDocument } from "../core/validation.ts";
 import { createHistory, parseWorkspace, workspace } from "../core/workspace.ts";
 import type { Workspace } from "../core/workspace.ts";
 import {
-  comparisonExampleIndex, comparisonExampleWorkspace, exampleDocument, exampleNames, sizeMeasurementNote,
+  comparisonExampleIndex, comparisonExampleWorkspace, exampleDocument, exampleNames, restoreNativeExample, sizeMeasurementNote,
 } from "../render/examples.ts";
 import { sanitizeEmbeddedImage, sanitizeRaster } from "../render/raster.ts";
 import { createStage, verdictStyle } from "../render/stage.ts";
@@ -50,13 +50,13 @@ let pickCount: number | undefined;
 let changed = false;
 let writes: Promise<unknown> = Promise.resolve();
 let draftReturn: HTMLElement | undefined;
-let stageRepainters: Array<() => void> = [];
+let stages: ReturnType<typeof createStage>[] = [];
 
 const current = () => journal.current;
 const active = () => current()[side] ?? current().before;
 const post = (message: string) => { status.textContent = message; };
 const humanError = (error: unknown) => error instanceof Error ? error.message : String(error);
-const repaintStages = () => { for (const repaint of stageRepainters) repaint(); };
+const repaintStages = () => { for (const stage of stages) stage.paint(); };
 
 for (const [index, name] of exampleNames.entries()) select("examples").add(new Option(name, String(index)));
 select("examples").add(new Option("Current design", "", true, false), 0);
@@ -208,8 +208,9 @@ function activate(next: typeof side) {
 
 function paint() {
   const comparison = current().after;
+  for (const stage of stages) stage.dispose();
+  stages = [];
   panels.replaceChildren();
-  stageRepainters = [];
   panels.classList.toggle("comparison", Boolean(comparison));
   button("compare").setAttribute("aria-pressed", String(Boolean(comparison)));
   button("undo").disabled = !journal.canUndo;
@@ -259,7 +260,7 @@ function paint() {
         ? { region: draftRegion(), verdict: select("verdict").value as Mark["verdict"], editingId: editing?.id }
         : undefined),
     );
-    stageRepainters.push(() => stage.paint());
+    stages.push(stage);
     panel.append(stage.canvas);
     panels.append(panel);
   }
@@ -645,27 +646,13 @@ button("preview-copy").onclick = async () => {
 button("preview-export").onclick = () => void runExport(button("preview-export"));
 button("export").onclick = () => void runExport(button("export"));
 
-function upgradeLegacyExample(doc: Doc): Doc {
-  if (doc.image.width >= 3120) return doc;
-  for (let i = 0; i < comparisonExampleIndex; i++) {
-    const fresh = exampleDocument(i);
-    if (fresh.image.alt === doc.image.alt) return { ...doc, image: fresh.image };
-  }
-  const cmp = comparisonExampleWorkspace();
-  if (cmp.before.image.alt === doc.image.alt) return { ...doc, image: cmp.before.image };
-  if (cmp.after && cmp.after.image.alt === doc.image.alt) return { ...doc, image: cmp.after.image };
-  return doc;
-}
-
 paint();
 void readLocal().then(value => {
   if (!value || changed) return;
   const restored = parseWorkspace(value);
-  const upgraded = workspace(
-    upgradeLegacyExample(restored.before),
-    restored.after ? upgradeLegacyExample(restored.after) : undefined,
-  );
-  journal.reset(upgraded);
+  restoreNativeExample(restored.before.image);
+  if (restored.after) restoreNativeExample(restored.after.image);
+  journal.reset(restored);
   select("examples").value = "";
   paint();
   post("Restored your saved figure.");

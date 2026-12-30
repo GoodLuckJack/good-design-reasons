@@ -127,7 +127,7 @@ main { max-width: 108rem; margin: auto; padding: .85rem var(--gutter) 2.5rem; }
 .panels.comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .panel { min-width: 0; margin: 0; }
 .panel figcaption { display: flex; align-items: center; justify-content: space-between; margin-bottom: .55rem; gap: .4rem; overflow-wrap: anywhere; }
-.panel canvas { display: block; width: 100%; height: auto; background: var(--soft); touch-action: none; cursor: crosshair; border: 1px solid var(--line); }
+.panel canvas { display: block; width: 100%; height: auto; background: var(--soft); touch-action: none; cursor: crosshair; outline: 1px solid var(--line); outline-offset: -1px; }
 .panel canvas.unavailable { cursor: default; }
 .stage-toolbar {
   display: flex; justify-content: space-between; align-items: center; gap: .65rem; flex-wrap: wrap;
@@ -199,3 +199,10 @@ summary { cursor: pointer; padding-block: .63rem; min-height: 44px; }
 .preview-status { color: var(--muted); font-size: .82rem; margin: 0 0 .55rem; min-height: 1.2em; }
 .preview-status:empty { display: none; }
 #preview-image canvas { display: block; max-width: 100%; height: auto; margin-inline: auto; border: 1px solid var(--line); }
+
+.workspace-intro {
+  max-width: 76ch;
+  margin: 0 0 .75rem;
+  color: var(--muted);
+  font-size: .9rem;
+}

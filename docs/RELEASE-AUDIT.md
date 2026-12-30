@@ -1,16 +1,27 @@
-# Local trial and release audit (`v0.1.0`)
+# Local release audit for v0.1.0
 
-Local trial is ready. Release status remains **BLOCKED** pending owner review,
-creating the public GitHub repository (and adding its URL to `CITATION.cff` /
-`README.md`), and running a local WebKit / Firefox check outside the restricted
-command sandbox.
+Release status is **BLOCKED** pending real Safari and complete Playwright
+Firefox verification, plus owner confirmation of the public repository URL.
 
-| Check | Result |
+| Check | Observed result |
 |---|---|
-| `npm run check` (strict TypeScript, offline single-file build, 9 tests incl. 2,000 seeded layout cases, repo audit) | PASS (Node v26.7.0, 0 runtime deps, SPDX/secret/local-path/history checks clean) |
-| Headless Chromium 156 end-to-end trial (Round 1: GPS JPEG import, keyboard mark, Bad validation, Undo/Redo, 390 px reflow, all 5 EXIF-free exports; Round 2: `Preview figure` modal, one-click `Copy PNG` 2× clipboard copy, `Escape` focus return, light & dark mode `axe-core`, 0 severe console errors) | PASS (0 `axe-core` violations in light and dark modes; `scrollWidth` 375 <= 390 at 390 px; `Copy PNG` succeeded on `file://` in Chromium 156; all 5 formats stripped EXIF/GPS) |
-| Local macOS Playwright (`chromium`, `webkit`, `firefox`) inside restricted command sandbox | NOT RUN / BLOCKED by macOS sandbox browser launch restrictions (`SEGV_ACCERR` / `sandbox_extension_issue_file_to_process`); run `npm run test:browser` locally in Terminal before tagging `v0.1.0` |
-| `git fsck --full` and `git diff HEAD --check` | Verified post-commit on the `gemini` handoff branch |
+| `npm run check` | PASS, strict TypeScript, single-file build, 9 tests including 2,000 seeded layout cases, and repository audit |
+| Gemini handoff and local official copy | PASS, both copies moved to the handoff tip with `git fsck --full` passing |
+| `npm run test:browser` | 4 PASS in Chromium and WebKit, 2 Firefox tests blocked at browser launch by a macOS process-permission error |
+| Installed Chrome 159 | PASS, both complete browser workflows at 2× DPR. The visible 848.27 × 614.44 CSS px stage used a 1697 × 1229 backing store. Real clipboard readback yielded a 2252 × 1804 PNG. |
+| Playwright WebKit | PASS, both complete browser workflows, including live selection, clipboard PNG payload with active user gesture, and five file exports |
+| Installed Safari | BLOCKED, Safari WebDriver reported that Allow Remote Automation was off. Playwright WebKit does not substitute for this check. |
+| Installed Firefox 146 | PASS for local browser smoke: visible image, adding a mark, undo, redo, comparison and producing all five export payloads. This is smaller than the Playwright suite. |
+| Assets and history | Automated tracked-file and history scans found no matches for credential patterns, machine paths, personal email patterns or the reviewed employer/internal names. Visually reviewed the three fictional example images. No PNG EXIF chunks in the refreshed assets. |
 
-Screen-reader operation and the three-minute first-user target still require
-manual user testing. No user interviews or performance metrics were fabricated.
+The browser suite also covers import by file, drag or paste, keyboard
+annotations, Bad-mark validation, clipboard rendering, comparison, saved
+workspaces, clearing local data, 390 px reflow, axe-core, hostile raster/SVG/
+JSON/text handling and GPS metadata removal across exports. It verifies that
+a restored image with the same description as an example retains its own
+pixels. It does not test a real screen reader or time a first-time user.
+
+The build remains one offline HTML with a hash-based CSP and no runtime
+dependencies. The MIT license, SPDX headers, dependency notices, provenance
+and WCAG source register remain in the repository. The citation is version
+0.1.0. The public URL is pending owner confirmation.

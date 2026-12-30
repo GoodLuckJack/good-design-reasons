@@ -13,3 +13,6 @@ notes, and participant data.
 The lockfile records the development dependency versions and integrity hashes.
 See `THIRD_PARTY_NOTICES.txt` and `docs/decisions/0002-development-license-exception.md`
 for the scope of the approved development-only exceptions.
+
+The three README figures are a local capture and two PNG exports from the
+built-in fictional examples, generated using the project build and Chrome.

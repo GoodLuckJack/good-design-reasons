@@ -5,6 +5,7 @@ import type { Point } from "../core/layout.ts";
 import type { RGB } from "../core/contrast.ts";
 import { canvasContext, loadImage } from "./raster.ts";
 import { badgePlacer } from "./badges.ts";
+import { paintNativeExample } from "./examples.ts";
 
 export const verdictStyle = {
   good: { label: "Good", icon: "✓", color: "#225b44", dash: [] },
@@ -38,18 +39,18 @@ export function createStage(
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", doc.image.alt || "Design image");
 
-  // Normalized UI drawing coordinate space (width = 1000) so marks & badges stay
-  // visually proportional regardless of image dimensions or aspect ratio, while
-  // backing buffer pixels match native Retina resolution up to 8192px / 32MP.
-  const aspect = Math.max(0.05, doc.image.height / Math.max(1, doc.image.width));
+  // Normalized coordinates keep marks proportional. The canvas backing store
+  // follows the content box in physical pixels, subject to memory limits.
+  const aspect = doc.image.height / doc.image.width;
   const uiW = 1000;
   const uiH = uiW * aspect;
 
-  function computeBufferSize(cssWidthHint = 0) {
-    const dpr = typeof window !== "undefined" ? Math.min(4, Math.max(2, window.devicePixelRatio || 2)) : 2;
-    const cssW = cssWidthHint > 0 ? cssWidthHint : 1100;
-    let targetW = Math.round(cssW * dpr);
-    let targetH = Math.round(targetW * aspect);
+  canvas.style.aspectRatio = `${doc.image.width} / ${doc.image.height}`;
+
+  function computeBufferSize(cssWidth: number, cssHeight: number) {
+    const dpr = window.devicePixelRatio || 1;
+    let targetW = Math.max(1, Math.round(cssWidth * dpr));
+    let targetH = Math.max(1, Math.round(cssHeight * dpr));
     const maxEdge = Math.max(targetW, targetH);
     if (maxEdge > maxStageEdge) {
       const shrink = maxStageEdge / maxEdge;
@@ -65,10 +66,9 @@ export function createStage(
     return { width: targetW, height: targetH };
   }
 
-  const initialSize = computeBufferSize();
-  canvas.width = initialSize.width;
-  canvas.height = initialSize.height;
-
+  // Avoid allocating a desktop-size buffer before the stage is attached.
+  canvas.width = 1;
+  canvas.height = 1;
   const ctx = canvasContext(canvas);
   const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const badgeFactor = badgeScaleFactor[doc.style.badgeSize ?? "medium"];
@@ -80,11 +80,12 @@ export function createStage(
   let badgeHits: BadgeHit[] = [];
   let dashPhase = 0;
   let rafId: number | undefined;
+  let disposed = false;
 
   function syncBufferToDisplay() {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width) return false;
-    const next = computeBufferSize(rect.width);
+    if (!rect.width || !rect.height) return false;
+    const next = computeBufferSize(rect.width, rect.height);
     if (canvas.width !== next.width || canvas.height !== next.height) {
       canvas.width = next.width;
       canvas.height = next.height;
@@ -124,8 +125,15 @@ export function createStage(
     const label = String(number).padStart(2, "0");
     ctx.font = `700 ${Math.round(baseSize * 0.56)}px system-ui, sans-serif`;
     const badgeWidth = Math.max(baseSize + 6, ctx.measureText(label).width + 12);
-    const badge = place({ x, y, width: w, height: h }, badgeWidth, baseSize);
-    badgeHits.push({ mark, x: badge.x, y: badge.y, width: badgeWidth, height: baseSize });
+    const placement = place({ x, y, width: w, height: h }, badgeWidth, baseSize);
+    const snapX = (value: number) => Math.round(value * canvas.width / uiW) * uiW / canvas.width;
+    const snapY = (value: number) => Math.round(value * canvas.height / uiH) * uiH / canvas.height;
+    const badge = {
+      x: snapX(placement.x), y: snapY(placement.y),
+      width: snapX(placement.x + badgeWidth) - snapX(placement.x),
+      height: snapY(placement.y + baseSize) - snapY(placement.y),
+    };
+    badgeHits.push({ mark, ...badge });
 
     if (!w && !h) {
       ctx.fillStyle = "#fff";
@@ -137,7 +145,7 @@ export function createStage(
     ctx.fillStyle = "#fff";
     ctx.fillRect(badge.x - 1.5, badge.y - 1.5, badgeWidth + 3, baseSize + 3);
     ctx.fillStyle = style.color;
-    ctx.fillRect(badge.x, badge.y, badgeWidth, baseSize);
+    ctx.fillRect(badge.x, badge.y, badge.width, badge.height);
     if (selected) {
       ctx.strokeStyle = "#1b1721";
       ctx.lineWidth = 2;
@@ -146,7 +154,7 @@ export function createStage(
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, badge.x + badgeWidth / 2, badge.y + baseSize / 2 + 0.5);
+    ctx.fillText(label, badge.x + badge.width / 2, badge.y + badge.height / 2 + 0.5);
   }
 
   function drawMarchingAnts(region: Region, verdict: Mark["verdict"]) {
@@ -217,7 +225,9 @@ export function createStage(
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
     ctx.clearRect(0, 0, uiW, uiH);
-    if (image) ctx.drawImage(image, 0, 0, uiW, uiH);
+    if (!paintNativeExample(ctx, doc.image, uiW, uiH) && image) {
+      ctx.drawImage(image, 0, 0, uiW, uiH);
+    }
     badgeHits = [];
     const place = badgePlacer({ x: 0, y: 0, width: uiW, height: uiH });
     const draft = liveDrag
@@ -252,20 +262,19 @@ export function createStage(
     }
   }
 
-  if (typeof ResizeObserver !== "undefined") {
-    const observer = new ResizeObserver(() => {
-      if (syncBufferToDisplay()) renderFrame();
-    });
-    observer.observe(canvas);
-  }
-
-  paint();
+  const resize = () => {
+    if (!disposed && syncBufferToDisplay()) renderFrame();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  window.addEventListener("resize", resize);
   if (doc.image.dataUrl) {
     void loadImage(doc.image.dataUrl).then(loaded => {
+      if (disposed) return;
       image = loaded;
       syncBufferToDisplay();
       paint(liveDrag);
-    }, onError);
+    }, () => { if (!disposed) onError(); });
   } else {
     canvas.classList.add("unavailable");
   }
@@ -345,5 +354,11 @@ export function createStage(
   }
   canvas.addEventListener("pointercancel", cancel);
   canvas.addEventListener("lostpointercapture", cancel);
-  return { canvas, paint };
+  function dispose() {
+    disposed = true;
+    observer.disconnect();
+    window.removeEventListener("resize", resize);
+    if (rafId !== undefined) cancelAnimationFrame(rafId);
+  }
+  return { canvas, paint, dispose };
 }

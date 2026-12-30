@@ -70,8 +70,9 @@ export async function copyFigurePng(workspace: Workspace): Promise<number> {
     throw new Error("Clipboard image copy is unavailable in this browser. Use Export to download PNG.");
   }
   const scale = workspace.before.style.exportScale ?? 2;
-  const blob = await encodeRaster(await drawScene(createScene(workspace), scale), "image/png");
-  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+  // Safari requires clipboard.write to run in the original click activation.
+  const png = drawScene(createScene(workspace), scale).then(canvas => encodeRaster(canvas, "image/png"));
+  await Promise.all([navigator.clipboard.write([new ClipboardItem({ "image/png": png })]), png]);
   return scale;
 }
 

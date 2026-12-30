@@ -9,3 +9,4 @@
 - Support click/drag annotation, click-badge-to-edit selection, keyboard coordinate entry, verdict filters, undo/redo, and device-local persistence.
 - Render slide-ready single-figure and unified Before & after exports with edge-anchored leaders, structured `WHAT`/`WHY`/`TRY`/`EVIDENCE` cards, WCAG reference footers, one-click `Copy PNG` to clipboard in preview, and EXIF/GPS-free PNG 2×, PDF, SVG, Markdown, and JSON exports.
 - Document provenance, third-party development notices, MIT licensing, and citation metadata.
+- Draw original examples directly at display resolution, preserve cached image identity, and start PNG copy within the click gesture.

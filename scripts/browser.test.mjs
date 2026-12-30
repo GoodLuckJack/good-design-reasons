@@ -16,13 +16,20 @@ for (const name of selected) {
   test(`${name}: offline critique, accessibility, history and exports`, { timeout: 60_000 }, async () => {
     const browser = await engines[name].launch({ executablePath: process.env.GDR_BROWSER_EXECUTABLE, timeout: 15_000 });
     try {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, acceptDownloads: true });
+      const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, deviceScaleFactor: 2, acceptDownloads: true });
       page.setDefaultTimeout(5_000);
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       await page.goto(html);
       await page.getByRole("heading", { name: "Good Design Reasons" }).waitFor();
       await page.getByRole("heading", { name: "A clearer class signup" }).waitFor();
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector(".panel canvas");
+        const bounds = canvas.getBoundingClientRect();
+        const density = devicePixelRatio;
+        return Math.abs(canvas.width - bounds.width * density) <= 1 &&
+          Math.abs(canvas.height - bounds.height * density) <= 1;
+      });
       if (name === "chromium" && process.env.GDR_PREVIEW_DIR) {
         const dir = process.env.GDR_PREVIEW_DIR;
         await page.waitForFunction(() => document.querySelector(".panel canvas").getContext("2d").getImageData(5, 5, 1, 1).data[3] !== 0);
@@ -40,6 +47,22 @@ for (const name of selected) {
       const preview = page.getByRole("button", { name: "Preview figure" });
       await preview.click();
       await page.getByRole("dialog", { name: "Figure preview" }).getByRole("img").waitFor();
+      await page.evaluate(() => {
+        Object.defineProperty(navigator.clipboard, "write", {
+          configurable: true,
+          value: async items => {
+            document.documentElement.dataset.clipboardGesture = String(navigator.userActivation.isActive);
+            const blob = await items[0].getType("image/png");
+            document.documentElement.dataset.clipboardPng = String(blob.size);
+          },
+        });
+      });
+      await page.getByRole("button", { name: "Copy PNG", exact: true }).click();
+      await page.getByText(/PNG copied to clipboard. Paste/).waitFor();
+      assert.equal(await page.locator("html").getAttribute("data-clipboard-gesture"), "true");
+      assert.ok(Number(await page.locator("html").getAttribute("data-clipboard-png")) > 1000);
+      await page.evaluate(() => { delete navigator.clipboard.write; });
+
       await page.keyboard.press("Escape");
       await page.getByRole("dialog", { name: "Figure preview" }).waitFor({ state: "hidden" });
       await page.waitForFunction(() => document.activeElement?.id === "preview");
@@ -185,6 +208,16 @@ for (const name of selected) {
       await page.mouse.move(box.x + box.width * 0.18, box.y + box.height * 0.16);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width * 0.38, box.y + box.height * 0.38, { steps: 5 });
+      assert.equal(await page.locator("#mark-form").isVisible(), false);
+      const dragInk = await canvas.evaluate((element, point) => {
+        const context = element.getContext("2d");
+        const x = Math.floor(element.width * point.x);
+        const y = Math.floor(element.height * point.y);
+        return [...context.getImageData(x - 2, y - 2, 5, 5).data]
+          .filter((value, index) => index % 4 === 0 && value > 150).length;
+      }, { x: 0.18, y: 0.16 });
+      assert.ok(dragInk > 0, "live selection should paint a visible outline or handle");
+
       await page.mouse.up();
       await page.getByLabel("What").fill("The solid block groups relevant items.");
       await page.getByLabel("Why", { exact: true }).fill("Readers can locate the related content.");
@@ -244,11 +277,18 @@ for (const name of selected) {
 
       const hostile = '<script>document.body.dataset.intrusion="yes"</script><img src="https://example.invalid/x">';
       comparison.before.marks[0].what = hostile;
+      comparison.before.image.alt = "Mosskiln Studio. Reserve a place.";
       await file.setInputFiles({
         name: "text.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(comparison)),
       });
       await page.getByText(hostile, { exact: true }).waitFor();
       assert.equal(await page.locator("main script, main img").count(), 0);
+      await page.reload();
+      await page.getByText("Restored your saved figure.", { exact: true }).waitFor();
+      const restored = JSON.parse((await exportBytes(page, "json")).toString());
+      assert.equal(restored.before.image.width, 160);
+      assert.equal(restored.before.image.height, 100);
+
       for (const format of ["png", "pdf", "svg", "markdown", "json"]) {
         const output = await exportBytes(page, format);
         assert.ok(!output.includes(Buffer.from("Exif\0\0")), format);

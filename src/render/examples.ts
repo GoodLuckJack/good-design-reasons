@@ -80,13 +80,51 @@ const exampleScale = 4;
 const exampleLogicalW = 780;
 const exampleLogicalH = 565;
 
-export function exampleDocument(index: number): Doc {
-  const entry = examples[index] ?? examples[0];
+type ExamplePainter = (ctx: CanvasRenderingContext2D) => void;
+const examplePaints = new WeakMap<Doc["image"], ExamplePainter>();
+
+function exampleImage(alt: string, draw: ExamplePainter): Doc["image"] {
   const canvas = document.createElement("canvas");
   canvas.width = exampleLogicalW * exampleScale;
   canvas.height = exampleLogicalH * exampleScale;
   const ctx = canvasContext(canvas);
   ctx.scale(exampleScale, exampleScale);
+  draw(ctx);
+  const image = { width: canvas.width, height: canvas.height, alt, dataUrl: canvas.toDataURL() };
+  examplePaints.set(image, draw);
+  return image;
+}
+
+export function paintNativeExample(
+  ctx: CanvasRenderingContext2D, image: Doc["image"], width: number, height: number,
+): boolean {
+  const draw = examplePaints.get(image);
+  if (!draw) return false;
+  ctx.save();
+  ctx.scale(width / exampleLogicalW, height / exampleLogicalH);
+  draw(ctx);
+  ctx.restore();
+  return true;
+}
+
+function exampleAlt(entry: typeof examples[number]) {
+  return entry.brand + ". " + entry.headline + ".";
+}
+
+/** Restore the original painter only for an exact match to a generated image. */
+export function restoreNativeExample(image: Doc["image"]) {
+  if (image.width !== exampleLogicalW * exampleScale || image.height !== exampleLogicalH * exampleScale ||
+    !image.dataUrl) return;
+  const entry = examples.find(candidate => exampleAlt(candidate) === image.alt);
+  let draw: ExamplePainter;
+  if (entry) draw = ctx => drawSignup(ctx, entry);
+  else if (image.alt === "Reedloop Ferry timetable before redesign.") draw = ctx => drawFerryScreen(ctx, false);
+  else if (image.alt === "Reedloop Ferry timetable after redesign.") draw = ctx => drawFerryScreen(ctx, true);
+  else return;
+  if (exampleImage(image.alt, draw).dataUrl === image.dataUrl) examplePaints.set(image, draw);
+}
+
+function drawSignup(ctx: CanvasRenderingContext2D, entry: typeof examples[number]) {
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -116,6 +154,12 @@ export function exampleDocument(index: number): Doc {
   text(122, 439, entry.action, "bold 17px system-ui", "#ffffff");
   text(108, 490, entry.footer, "16px system-ui", "#4e5752");
 
+}
+
+export function exampleDocument(index: number): Doc {
+  const entry = examples[index] ?? examples[0];
+  const detailRgb: RGB = entry.kind === "form" ? [136, 142, 137] : [150, 154, 147];
+  const fieldBgRgb: RGB = [244, 244, 239];
   const marks: Mark[] = [
     {
       id: "example-good", verdict: "good", region: { x: 102 / exampleLogicalW, y: 231 / exampleLogicalH, w: 578 / exampleLogicalW, h: 89 / exampleLogicalH },
@@ -131,22 +175,12 @@ export function exampleDocument(index: number): Doc {
 
   return {
     format: "good-design-reasons", version: 1, title: entry.title,
-    image: {
-      width: exampleLogicalW * exampleScale,
-      height: exampleLogicalH * exampleScale,
-      alt: entry.brand + ". " + entry.headline + ".",
-      dataUrl: canvas.toDataURL(),
-    },
+    image: exampleImage(exampleAlt(entry), ctx => drawSignup(ctx, entry)),
     marks, style: { theme: preferredTheme(), layout: "side" },
   };
 }
 
-function drawFerryScreen(improved: boolean): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = exampleLogicalW * exampleScale;
-  canvas.height = exampleLogicalH * exampleScale;
-  const ctx = canvasContext(canvas);
-  ctx.scale(exampleScale, exampleScale);
+function drawFerryScreen(ctx: CanvasRenderingContext2D, improved: boolean) {
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -183,7 +217,6 @@ function drawFerryScreen(improved: boolean): string {
   rect(107, 412, 265, 48, accent);
   text(128, 442, "View full timetable", "bold 17px system-ui", "#ffffff");
   text(108, 492, "Bicycles welcome on all crossings.", "16px system-ui", "#4e5752");
-  return canvas.toDataURL();
 }
 
 export function comparisonExampleWorkspace(): Workspace {
@@ -196,12 +229,7 @@ export function comparisonExampleWorkspace(): Workspace {
     format: "good-design-reasons",
     version: 1,
     title: "Can riders spot the last ferry?",
-    image: {
-      width: exampleLogicalW * exampleScale,
-      height: exampleLogicalH * exampleScale,
-      alt: "Reedloop Ferry timetable before redesign.",
-      dataUrl: drawFerryScreen(false),
-    },
+    image: exampleImage("Reedloop Ferry timetable before redesign.", ctx => drawFerryScreen(ctx, false)),
     marks: [
       {
         id: "ferry-before-contrast",
@@ -231,12 +259,7 @@ export function comparisonExampleWorkspace(): Workspace {
     format: "good-design-reasons",
     version: 1,
     title: "High-contrast time and a 44 px action",
-    image: {
-      width: exampleLogicalW * exampleScale,
-      height: exampleLogicalH * exampleScale,
-      alt: "Reedloop Ferry timetable after redesign.",
-      dataUrl: drawFerryScreen(true),
-    },
+    image: exampleImage("Reedloop Ferry timetable after redesign.", ctx => drawFerryScreen(ctx, true)),
     marks: [
       {
         id: "ferry-after-contrast",

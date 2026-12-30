@@ -1,10 +1,16 @@
 # Good Design Reasons
 
-**Turn UI screenshots into slide-ready design critiques — offline, evidence-backed, and private.**
+**Show the judgment behind the design.**
 
-Good Design Reasons is a free, single-file HTML tool for product designers, UX researchers, and design leads who want to explain *why* a design works or fails, back judgments with measurable contrast and target-size evidence, and export clean figures directly into portfolio decks and design reviews.
+AI can generate an interface in seconds. Design taste and professional judgment
+show up in the details you notice, the evidence and principles behind your
+assessment, and the change you recommend. Good Design Reasons helps you make
+that reasoning visible in a portfolio or design review.
 
-No accounts. No AI scoring. No cloud uploads. Every screenshot stays on your machine.
+Mark what works, explain what gets in the way, and show how you would improve
+it. Export the evidence and annotations as a slide-ready figure. The tool runs
+offline and deliberately leaves scoring and design decisions to people. Every
+screenshot stays on your device.
 
 ---
 
