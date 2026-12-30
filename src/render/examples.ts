@@ -76,12 +76,17 @@ function preferredTheme(): Doc["style"]["theme"] {
   return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+const exampleScale = 2;
+const exampleLogicalW = 780;
+const exampleLogicalH = 565;
+
 export function exampleDocument(index: number): Doc {
   const entry = examples[index] ?? examples[0];
   const canvas = document.createElement("canvas");
-  canvas.width = 780;
-  canvas.height = 565;
+  canvas.width = exampleLogicalW * exampleScale;
+  canvas.height = exampleLogicalH * exampleScale;
   const ctx = canvasContext(canvas);
+  ctx.scale(exampleScale, exampleScale);
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -95,7 +100,7 @@ export function exampleDocument(index: number): Doc {
   const detailRgb: RGB = entry.kind === "form" ? [136, 142, 137] : [150, 154, 147];
   const fieldBgRgb: RGB = [244, 244, 239];
 
-  rect(0, 0, 780, 565, entry.paper);
+  rect(0, 0, exampleLogicalW, exampleLogicalH, entry.paper);
   rect(75, 47, 630, 471, "#fffdf8");
   rect(75, 47, 630, 5, entry.accent);
   rect(106, 82, 11, 11, entry.accent);
@@ -113,12 +118,12 @@ export function exampleDocument(index: number): Doc {
 
   const marks: Mark[] = [
     {
-      id: "example-good", verdict: "good", region: { x: 102 / 780, y: 231 / 565, w: 578 / 780, h: 89 / 565 },
+      id: "example-good", verdict: "good", region: { x: 102 / exampleLogicalW, y: 231 / exampleLogicalH, w: 578 / exampleLogicalW, h: 89 / exampleLogicalH },
       what: entry.good, principle: entry.kind === "form" ? "input-labels" : "grouping", why: entry.why,
-      ...(index === 0 ? { evidence: sizeEvidence(566, 48, 1) } : {}),
+      ...(index === 0 ? { evidence: sizeEvidence(566 * exampleScale, 48 * exampleScale, exampleScale) } : {}),
     },
     {
-      id: "example-bad", verdict: "bad", region: { x: 102 / 780, y: 326 / 565, w: 578 / 780, h: 57 / 565 },
+      id: "example-bad", verdict: "bad", region: { x: 102 / exampleLogicalW, y: 326 / exampleLogicalH, w: 578 / exampleLogicalW, h: 57 / exampleLogicalH },
       what: entry.bad, principle: entry.kind === "form" ? "input-labels" : "contrast", why: entry.impact, try: entry.change,
       evidence: contrastEvidence(detailRgb, fieldBgRgb, "normal-text"),
     },
@@ -126,16 +131,22 @@ export function exampleDocument(index: number): Doc {
 
   return {
     format: "good-design-reasons", version: 1, title: entry.title,
-    image: { width: 780, height: 565, alt: entry.brand + ". " + entry.headline + ".", dataUrl: canvas.toDataURL() },
+    image: {
+      width: exampleLogicalW * exampleScale,
+      height: exampleLogicalH * exampleScale,
+      alt: entry.brand + ". " + entry.headline + ".",
+      dataUrl: canvas.toDataURL(),
+    },
     marks, style: { theme: preferredTheme(), layout: "side" },
   };
 }
 
 function drawFerryScreen(improved: boolean): string {
   const canvas = document.createElement("canvas");
-  canvas.width = 780;
-  canvas.height = 565;
+  canvas.width = exampleLogicalW * exampleScale;
+  canvas.height = exampleLogicalH * exampleScale;
   const ctx = canvasContext(canvas);
+  ctx.scale(exampleScale, exampleScale);
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
@@ -147,7 +158,7 @@ function drawFerryScreen(improved: boolean): string {
   };
 
   const accent = "#2c4a70";
-  rect(0, 0, 780, 565, "#e7edf5");
+  rect(0, 0, exampleLogicalW, exampleLogicalH, "#e7edf5");
   rect(75, 47, 630, 471, "#fffdf8");
   rect(75, 47, 630, 5, accent);
   rect(106, 82, 11, 11, accent);
@@ -186,7 +197,8 @@ export function comparisonExampleWorkspace(): Workspace {
     version: 1,
     title: "Can riders spot the last ferry?",
     image: {
-      width: 780, height: 565,
+      width: exampleLogicalW * exampleScale,
+      height: exampleLogicalH * exampleScale,
       alt: "Reedloop Ferry timetable before redesign.",
       dataUrl: drawFerryScreen(false),
     },
@@ -194,7 +206,7 @@ export function comparisonExampleWorkspace(): Workspace {
       {
         id: "ferry-before-contrast",
         verdict: "bad",
-        region: { x: 112 / 780, y: 332 / 565, w: 278 / 780, h: 40 / 565 },
+        region: { x: 112 / exampleLogicalW, y: 332 / exampleLogicalH, w: 278 / exampleLogicalW, h: 40 / exampleLogicalH },
         what: "The final crossing time is set in pale gray on off-white.",
         principle: "contrast",
         why: "Riders checking the timetable outdoors or with low vision can miss the last boat home.",
@@ -204,12 +216,12 @@ export function comparisonExampleWorkspace(): Workspace {
       {
         id: "ferry-before-target",
         verdict: "bad",
-        region: { x: 636 / 780, y: 342 / 565, w: 20 / 780, h: 20 / 565 },
+        region: { x: 636 / exampleLogicalW, y: 342 / exampleLogicalH, w: 20 / exampleLogicalW, h: 20 / exampleLogicalH },
         what: "The fare-info control is drawn as a 20 × 20 square.",
         principle: "target-size",
         why: "Small touch targets increase mis-taps for riders checking schedules on the move.",
         try: "Replace the icon with a labeled button at least 44 px tall.",
-        evidence: sizeEvidence(20, 20, 1),
+        evidence: sizeEvidence(20 * exampleScale, 20 * exampleScale, exampleScale),
       },
     ],
     style: { theme, layout: "cards" },
@@ -220,7 +232,8 @@ export function comparisonExampleWorkspace(): Workspace {
     version: 1,
     title: "High-contrast time and a 44 px action",
     image: {
-      width: 780, height: 565,
+      width: exampleLogicalW * exampleScale,
+      height: exampleLogicalH * exampleScale,
       alt: "Reedloop Ferry timetable after redesign.",
       dataUrl: drawFerryScreen(true),
     },
@@ -228,7 +241,7 @@ export function comparisonExampleWorkspace(): Workspace {
       {
         id: "ferry-after-contrast",
         verdict: "good",
-        region: { x: 112 / 780, y: 332 / 565, w: 278 / 780, h: 40 / 565 },
+        region: { x: 112 / exampleLogicalW, y: 332 / exampleLogicalH, w: 278 / exampleLogicalW, h: 40 / exampleLogicalH },
         what: "The last crossing uses dark ink and medium emphasis.",
         principle: "contrast",
         why: "The final departure stands out clearly at a glance, even in bright daylight.",
@@ -237,11 +250,11 @@ export function comparisonExampleWorkspace(): Workspace {
       {
         id: "ferry-after-target",
         verdict: "good",
-        region: { x: 468 / 780, y: 330 / 565, w: 196 / 780, h: 44 / 565 },
+        region: { x: 468 / exampleLogicalW, y: 330 / exampleLogicalH, w: 196 / exampleLogicalW, h: 44 / exampleLogicalH },
         what: "Fare and pier details now use a 196 × 44 labeled button.",
         principle: "target-size",
         why: "Riders can recognize what the control opens and tap it reliably with one hand.",
-        evidence: sizeEvidence(196, 44, 1),
+        evidence: sizeEvidence(196 * exampleScale, 44 * exampleScale, exampleScale),
       },
     ],
     style: { theme, layout: "cards" },

@@ -23,6 +23,7 @@ const cardWidth = 286;
 const singleWidthLimit = 560;
 const compareWidthLimit = 500;
 const padX = 24;
+const exportBadgeHeight = { compact: 18, medium: 21, large: 25 } as const;
 
 type Palette = {
   bg: string;
@@ -139,6 +140,10 @@ function renderPanel(
   comparison: boolean, includeFooter: boolean,
 ): { width: number; height: number; items: Drawing[] } {
   const ctx = canvasContext(document.createElement("canvas"));
+  const showLeaders = fig.style.showLeaders ?? true;
+  const showEvidence = fig.style.showEvidence ?? true;
+  const showFooter = includeFooter && (fig.style.showFooter ?? true);
+  const badgeH = exportBadgeHeight[fig.style.badgeSize ?? "medium"];
   const widthLimit = comparison ? compareWidthLimit : singleWidthLimit;
   const scale = Math.min(1, widthLimit / Math.max(fig.image.width, fig.image.height));
   const imageSize = {
@@ -183,7 +188,7 @@ function renderPanel(
         lineHeight: bodyLineHeight,
       });
     }
-    if (mark.evidence) {
+    if (showEvidence && mark.evidence) {
       blocks.push({
         label: "EVIDENCE",
         labelColor: colors.muted,
@@ -224,11 +229,12 @@ function renderPanel(
   const titleSize = comparison ? 20 : 24;
   const titleLineHeight = comparison ? 25 : 30;
   const heading = wrap(displayTitle, ctx, width - padX * 2, titleSize, true, true);
-  const alt = fig.image.alt ? wrap(fig.image.alt, ctx, width - padX * 2, 12, false) : [];
+  const subtitleParts = [fig.image.alt.trim(), fig.style.author?.trim() ?? ""].filter(Boolean);
+  const alt = subtitleParts.length ? wrap(subtitleParts.join(" · "), ctx, width - padX * 2, 12, false) : [];
   const pillOffset = badge ? 26 : 0;
   const headerBottom = 22 + pillOffset + heading.length * titleLineHeight + (alt.length ? alt.length * 16 + 4 : 0) + 12;
   const shiftY = headerBottom + 4;
-  const footerSpace = includeFooter ? 38 : 14;
+  const footerSpace = showFooter ? 38 : 14;
   const height = Math.ceil(shiftY + layout.height + footerSpace);
 
   const items: Drawing[] = [];
@@ -270,23 +276,25 @@ function renderPanel(
   }
 
   // Draw clean edge-anchored leader lines first (behind badges and cards)
-  for (const annotation of layout.marks) {
-    if (!annotation.leader.length) continue;
-    const mark = fig.marks[annotation.number - 1];
-    const style = verdictStyle[mark.verdict];
-    const color = colors[mark.verdict];
-    const region = annotation.region;
-    const cardOnRight = annotation.card.x >= layout.image.x + layout.image.width;
-    const startPoint: Point = (region.width || region.height)
-      ? { x: cardOnRight ? region.x + region.width : region.x, y: annotation.anchor.y }
-      : annotation.anchor;
-    const routed = [startPoint, ...annotation.leader.slice(1)].map(translate);
-    items.push({ kind: "line", points: routed, color, width: 1.6, dash: style.dash });
-    items.push({
-      kind: "rect",
-      box: { x: routed[0].x - 2.5, y: routed[0].y - 2.5, width: 5, height: 5 },
-      fill: color,
-    });
+  if (showLeaders) {
+    for (const annotation of layout.marks) {
+      if (!annotation.leader.length) continue;
+      const mark = fig.marks[annotation.number - 1];
+      const style = verdictStyle[mark.verdict];
+      const color = colors[mark.verdict];
+      const region = annotation.region;
+      const cardOnRight = annotation.card.x >= layout.image.x + layout.image.width;
+      const startPoint: Point = (region.width || region.height)
+        ? { x: cardOnRight ? region.x + region.width : region.x, y: annotation.anchor.y }
+        : annotation.anchor;
+      const routed = [startPoint, ...annotation.leader.slice(1)].map(translate);
+      items.push({ kind: "line", points: routed, color, width: 1.6, dash: style.dash });
+      items.push({
+        kind: "rect",
+        box: { x: routed[0].x - 2.5, y: routed[0].y - 2.5, width: 5, height: 5 },
+        fill: color,
+      });
+    }
   }
 
   const placeBadge = badgePlacer(layout.image);
@@ -299,8 +307,9 @@ function renderPanel(
     if (region.width || region.height) {
       items.push({ kind: "rect", box: translate(region), fill: "none", stroke: style.color, strokeWidth: 2, dash: style.dash });
     }
-    const badgeWidth = Math.max(24, numText.length * 8 + 10);
-    const badgeRect = placeBadge(region, badgeWidth, 21);
+    const badgeFontSize = Math.round(badgeH * 0.56);
+    const badgeWidth = Math.max(badgeH + 3, numText.length * Math.round(badgeFontSize * 0.7) + 10);
+    const badgeRect = placeBadge(region, badgeWidth, badgeH);
     if (!region.width && !region.height) {
       items.push({ kind: "rect", box: translate({ x: region.x - 3, y: region.y - 3, width: 6, height: 6 }), fill: style.color });
     }
@@ -311,7 +320,13 @@ function renderPanel(
       fill: "#ffffff",
     });
     items.push({ kind: "rect", box: placedBadge, fill: style.color });
-    text(badgeRect.x + layoutShiftX + 5, badgeRect.y + shiftY + 14.5, numText, 11.5, "#ffffff", true);
+    ctx.font = font(badgeFontSize, true);
+    const numW = ctx.measureText(numText).width;
+    text(
+      badgeRect.x + layoutShiftX + (badgeWidth - numW) / 2,
+      badgeRect.y + shiftY + badgeH * 0.7,
+      numText, badgeFontSize, "#ffffff", true,
+    );
 
     const cardBox = translate(annotation.card);
     items.push({ kind: "rect", box: cardBox, fill: colors.surface, stroke: colors.border, strokeWidth: 1 });
@@ -363,7 +378,7 @@ function renderPanel(
     }
   }
 
-  if (includeFooter) {
+  if (showFooter) {
     const footerY = height - 15;
     items.push({
       kind: "line",
@@ -385,6 +400,7 @@ function renderPanel(
 
 export function createScene(workspace: Workspace): Scene {
   const dark = workspace.before.style.theme === "dark";
+  const showFooter = workspace.before.style.showFooter ?? true;
   const colors = palette(dark);
   if (!workspace.after) {
     return renderPanel(workspace.before, "", 0, colors, false, true);
@@ -394,7 +410,7 @@ export function createScene(workspace: Workspace): Scene {
   const after = renderPanel(workspace.after, "AFTER", before.width + gapX, colors, true, false);
   const width = before.width + gapX + after.width;
   const bodyHeight = Math.max(before.height, after.height);
-  const height = bodyHeight + 38;
+  const height = bodyHeight + (showFooter ? 38 : 14);
   const dividerX = before.width + Math.round(gapX / 2);
 
   const ctx = canvasContext(document.createElement("canvas"));
@@ -408,31 +424,32 @@ export function createScene(workspace: Workspace): Scene {
       dash: [],
     },
   ];
-  const trailingFooter: Drawing[] = [
-    {
+  const trailingFooter: Drawing[] = [];
+  if (showFooter) {
+    trailingFooter.push({
       kind: "line",
       points: [{ x: padX, y: height - 34 }, { x: width - padX, y: height - 34 }],
       color: colors.border,
       width: 1,
       dash: [],
-    },
-  ];
-  const cite = collectCitations([workspace.before, workspace.after]);
-  if (cite) {
-    trailingFooter.push({ kind: "text", x: padX, y: height - 15, value: cite, size: 10.5, color: colors.muted, bold: false });
+    });
+    const cite = collectCitations([workspace.before, workspace.after]);
+    if (cite) {
+      trailingFooter.push({ kind: "text", x: padX, y: height - 15, value: cite, size: 10.5, color: colors.muted, bold: false });
+    }
+    const brandText = "Made with Good Design Reasons";
+    ctx.font = font(10.5, false);
+    const brandW = ctx.measureText(brandText).width;
+    trailingFooter.push({
+      kind: "text",
+      x: Math.max(padX, width - padX - brandW),
+      y: height - 15,
+      value: brandText,
+      size: 10.5,
+      color: colors.muted,
+      bold: false,
+    });
   }
-  const brandText = "Made with Good Design Reasons";
-  ctx.font = font(10.5, false);
-  const brandW = ctx.measureText(brandText).width;
-  trailingFooter.push({
-    kind: "text",
-    x: Math.max(padX, width - padX - brandW),
-    y: height - 15,
-    value: brandText,
-    size: 10.5,
-    color: colors.muted,
-    bold: false,
-  });
 
   return {
     width,
@@ -450,6 +467,8 @@ export async function drawScene(scene: Scene, scale: number): Promise<HTMLCanvas
   }
   const ctx = canvasContext(canvas);
   ctx.scale(scale, scale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   for (const item of scene.items) {
     if (item.kind === "image") {
       const { x, y, width, height } = item.box;

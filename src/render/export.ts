@@ -13,8 +13,10 @@ function quoted(value: string) {
 }
 
 function markdown(doc: Doc) {
+  const showEvidence = doc.style.showEvidence ?? true;
   return [
     "# " + quoted(doc.title),
+    ...(doc.style.author?.trim() ? ["*" + quoted(doc.style.author.trim()) + "*"] : []),
     ...(doc.image.alt ? [quoted(doc.image.alt)] : []),
     ...doc.marks.map((mark, index) => {
       const principle = principles.find(entry => entry.id === mark.principle)?.name ?? "Custom principle";
@@ -23,7 +25,7 @@ function markdown(doc: Doc) {
         "**What** " + quoted(mark.what),
         "**Why** " + quoted(principle + " — " + mark.why),
         ...(mark.try ? ["**Try** " + quoted(mark.try)] : []),
-        ...(mark.evidence ? ["**Evidence** " + quoted(mark.evidence.value)] : []),
+        ...(showEvidence && mark.evidence ? ["**Evidence** " + quoted(mark.evidence.value)] : []),
       ].join("\n\n");
     }),
   ].join("\n\n");
@@ -63,12 +65,14 @@ async function figurePdf(canvas: HTMLCanvasElement, width: number, height: numbe
   return new Blob(parts, { type: "application/pdf" });
 }
 
-export async function copyFigurePng(workspace: Workspace): Promise<void> {
+export async function copyFigurePng(workspace: Workspace): Promise<number> {
   if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
     throw new Error("Clipboard image copy is unavailable in this browser. Use Export to download PNG.");
   }
-  const blob = await encodeRaster(await drawScene(createScene(workspace), 2), "image/png");
+  const scale = workspace.before.style.exportScale ?? 2;
+  const blob = await encodeRaster(await drawScene(createScene(workspace), scale), "image/png");
   await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+  return scale;
 }
 
 export async function exportFigure(workspace: Workspace, format: string): Promise<void> {
@@ -91,9 +95,10 @@ export async function exportFigure(workspace: Workspace, format: string): Promis
     output = new Blob([contents + "\n\nMade with Good Design Reasons.\n"], { type: "text/markdown" });
   } else {
     const scene = createScene(workspace);
+    const scale = workspace.before.style.exportScale ?? 2;
     if (format === "svg") output = new Blob([sceneSvg(scene)], { type: "image/svg+xml" });
-    else if (format === "pdf") output = await figurePdf(await drawScene(scene, 1), scene.width, scene.height);
-    else if (format === "png") output = await encodeRaster(await drawScene(scene, 2), "image/png");
+    else if (format === "pdf") output = await figurePdf(await drawScene(scene, Math.max(2, scale)), scene.width, scene.height);
+    else if (format === "png") output = await encodeRaster(await drawScene(scene, scale), "image/png");
     else throw new Error("Choose an export format.");
   }
   const link = document.createElement("a");

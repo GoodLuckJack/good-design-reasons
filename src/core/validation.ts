@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { evidenceKinds, layouts, themes, verdicts } from "./document.ts";
+import { badgeSizes, evidenceKinds, exportScales, layouts, themes, verdicts } from "./document.ts";
 import type { Doc, Region } from "./document.ts";
 import { isPrincipleId } from "./principles.ts";
 
@@ -107,10 +107,22 @@ export function validateDocument(value: unknown): ValidationResult {
   }
 
   if (Object.hasOwn(root, "style")) {
-    const style = object(root.style, "/style", ["theme", "layout"]);
+    const style = object(
+      root.style, "/style", ["theme", "layout"],
+      ["author", "badgeSize", "exportScale", "showLeaders", "showEvidence", "showFooter"],
+    );
     if (style) {
       choice(style, "theme", "/style", themes);
       choice(style, "layout", "/style", layouts);
+      check(style, "author", "/style", field => typeof field === "string" && field.length <= 120,
+        "Use up to 120 characters for author metadata.");
+      choice(style, "badgeSize", "/style", badgeSizes);
+      check(style, "exportScale", "/style",
+        field => typeof field === "number" && (exportScales as readonly number[]).includes(field),
+        "Choose 1, 2, or 3 for export scale.");
+      for (const flag of ["showLeaders", "showEvidence", "showFooter"]) {
+        check(style, flag, "/style", field => typeof field === "boolean", "Expected true or false.", "type");
+      }
     }
   }
 

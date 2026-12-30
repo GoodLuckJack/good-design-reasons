@@ -80,9 +80,17 @@
         <summary>Figure settings</summary>
         <div class="settings-grid">
           <label>Figure title <input id="title-edit" required></label>
-          <label>Image description <input id="alt-edit"></label>
-          <label>Figure theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
-          <label>Export layout <select id="layout"><option value="side">Side</option><option value="around">Around</option><option value="cards">Cards</option></select></label>
+          <label>Subtitle / image alt <input id="alt-edit"></label>
+          <label>Author / review note <input id="author-edit" maxlength="120" placeholder="e.g. Staff UX Review · Q1"></label>
+          <label>Export theme <select id="theme"><option value="light">Light slide</option><option value="dark">Dark slide</option></select></label>
+          <label>Export layout <select id="layout"><option value="side">Side callouts</option><option value="around">Around image</option><option value="cards">Cards below</option></select></label>
+          <label>Badge size <select id="badge-size"><option value="compact">Compact</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+          <label>PNG resolution <select id="export-scale"><option value="1">1× Standard</option><option value="2">2× Retina</option><option value="3">3× High-res</option></select></label>
+        </div>
+        <div class="settings-toggles">
+          <label class="toggle"><input type="checkbox" id="show-leaders" checked> Show leader lines</label>
+          <label class="toggle"><input type="checkbox" id="show-evidence" checked> Show measured evidence</label>
+          <label class="toggle"><input type="checkbox" id="show-footer" checked> Show WCAG footer</label>
         </div>
       </details>
     </div>

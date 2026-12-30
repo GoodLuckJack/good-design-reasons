@@ -74,6 +74,33 @@
             "around",
             "cards"
           ]
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "badgeSize": {
+          "enum": [
+            "compact",
+            "medium",
+            "large"
+          ]
+        },
+        "exportScale": {
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        "showLeaders": {
+          "type": "boolean"
+        },
+        "showEvidence": {
+          "type": "boolean"
+        },
+        "showFooter": {
+          "type": "boolean"
         }
       }
     }

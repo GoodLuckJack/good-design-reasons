@@ -71,6 +71,7 @@ for (const [index, key] of coordinates.entries()) {
   field.min = "0";
   field.max = "100";
   field.step = "any";
+  field.oninput = () => repaintStages();
   label.append(field);
   byId("region-fields").append(label);
 }
@@ -108,6 +109,12 @@ function replace(value: Workspace, message: string) {
 
 function changeFigure(patch: Partial<Doc>, message: string) {
   replace({ ...current(), [side]: { ...active(), ...patch } }, message);
+}
+
+function changeStyle(patch: Partial<Doc["style"]>, message: string) {
+  const nextStyle = { ...active().style, ...patch };
+  if (!nextStyle.author) delete nextStyle.author;
+  changeFigure({ style: nextStyle }, message);
 }
 
 function renderNotes() {
@@ -172,8 +179,17 @@ function showActive() {
   byId("figure-alt").textContent = doc.image.alt;
   input("title-edit").value = doc.title;
   input("alt-edit").value = doc.image.alt;
+  input("author-edit").value = doc.style.author ?? "";
   select("theme").value = doc.style.theme;
   select("layout").value = doc.style.layout;
+  select("badge-size").value = doc.style.badgeSize ?? "medium";
+  const exportScale = doc.style.exportScale ?? 2;
+  select("export-scale").value = String(exportScale);
+  input("show-leaders").checked = doc.style.showLeaders ?? true;
+  input("show-evidence").checked = doc.style.showEvidence ?? true;
+  input("show-footer").checked = doc.style.showFooter ?? true;
+  const pngOption = select("export-format").querySelector<HTMLOptionElement>('option[value="png"]');
+  if (pngOption) pngOption.textContent = `PNG ${exportScale}×`;
   panels.querySelectorAll("button[data-side]").forEach(control => {
     control.setAttribute("aria-pressed", String((control as HTMLButtonElement).dataset.side === side));
   });
@@ -225,6 +241,7 @@ function paint() {
             evidence = undefined;
             byId("form-evidence").textContent = "";
           }
+          repaintStages();
           post("Mark region updated.");
         }
       },
@@ -238,6 +255,9 @@ function paint() {
         post("Editing selected mark.");
       },
       () => (side === position ? editing?.id : undefined),
+      () => (!form.hidden && side === position
+        ? { region: draftRegion(), verdict: select("verdict").value as Mark["verdict"], editingId: editing?.id }
+        : undefined),
     );
     stageRepainters.push(() => stage.paint());
     panel.append(stage.canvas);
@@ -301,7 +321,9 @@ function draftRegion(): Region {
   const region = { ...exactRegion };
   for (const key of coordinates) {
     const field = input("region-" + key);
-    if (field.valueAsNumber !== exactRegion[key] * 100) region[key] = field.valueAsNumber / 100;
+    if (Number.isFinite(field.valueAsNumber) && field.valueAsNumber !== exactRegion[key] * 100) {
+      region[key] = Math.min(1, Math.max(0, field.valueAsNumber / 100));
+    }
   }
   return region;
 }
@@ -342,7 +364,10 @@ button("remove").onclick = () => {
   changeFigure({ marks: active().marks.filter(mark => mark.id !== id) }, "Mark removed. Undo can restore it.");
   button("new-mark").focus();
 };
-select("verdict").onchange = () => { input("try").required = select("verdict").value === "bad"; };
+select("verdict").onchange = () => {
+  input("try").required = select("verdict").value === "bad";
+  repaintStages();
+};
 
 function moveHistory(direction: "undo" | "redo") {
   journal[direction]();
@@ -443,12 +468,40 @@ input("alt-edit").onchange = () => {
     changeFigure({ image: { ...active().image, alt: input("alt-edit").value } }, "Image description updated.");
   }
 };
-select("theme").onchange = () => changeFigure({
-  style: { ...active().style, theme: select("theme").value as Doc["style"]["theme"] },
-}, "Export theme updated.");
-select("layout").onchange = () => changeFigure({
-  style: { ...active().style, layout: select("layout").value as Doc["style"]["layout"] },
-}, "Export layout updated.");
+input("author-edit").onchange = () => {
+  const author = input("author-edit").value.trim();
+  if (author !== (active().style.author ?? "")) {
+    changeStyle({ author: author || undefined }, author ? "Author metadata updated." : "Author metadata cleared.");
+  }
+};
+select("theme").onchange = () => changeStyle(
+  { theme: select("theme").value as Doc["style"]["theme"] },
+  "Export theme updated.",
+);
+select("layout").onchange = () => changeStyle(
+  { layout: select("layout").value as Doc["style"]["layout"] },
+  "Export layout updated.",
+);
+select("badge-size").onchange = () => changeStyle(
+  { badgeSize: select("badge-size").value as NonNullable<Doc["style"]["badgeSize"]> },
+  "Badge size updated.",
+);
+select("export-scale").onchange = () => changeStyle(
+  { exportScale: Number(select("export-scale").value) as NonNullable<Doc["style"]["exportScale"]> },
+  "PNG export resolution updated.",
+);
+input("show-leaders").onchange = () => changeStyle(
+  { showLeaders: input("show-leaders").checked },
+  input("show-leaders").checked ? "Leader lines enabled in exports." : "Leader lines hidden in exports.",
+);
+input("show-evidence").onchange = () => changeStyle(
+  { showEvidence: input("show-evidence").checked },
+  input("show-evidence").checked ? "Measured evidence shown in exports." : "Measured evidence hidden in exports.",
+);
+input("show-footer").onchange = () => changeStyle(
+  { showFooter: input("show-footer").checked },
+  input("show-footer").checked ? "WCAG footer shown in exports." : "WCAG footer hidden in exports.",
+);
 
 function applyEvidence(value: NonNullable<Mark["evidence"]>) {
   if (form.hidden) startDraft();
@@ -559,7 +612,10 @@ button("preview").onclick = async () => {
   button("preview").disabled = true;
   previewStatus.textContent = "";
   try {
-    const figure = await drawScene(createScene(current()), 1);
+    const scene = createScene(current());
+    const previewScale = Math.min(2, Math.max(1, window.devicePixelRatio || 2));
+    const figure = await drawScene(scene, previewScale);
+    figure.style.width = scene.width + "px";
     figure.setAttribute("role", "img");
     figure.setAttribute("aria-label", "Export layout of " + current().before.title);
     byId("preview-image").replaceChildren(figure);
@@ -577,9 +633,9 @@ button("preview-copy").onclick = async () => {
   const trigger = button("preview-copy");
   trigger.disabled = true;
   try {
-    await copyFigurePng(current());
-    previewStatus.textContent = "2× PNG copied to clipboard. Paste into Slides, Keynote, or Figma.";
-    post("2× PNG copied to clipboard.");
+    const scale = await copyFigurePng(current());
+    previewStatus.textContent = `${scale}× PNG copied to clipboard. Paste into Slides, Keynote, or Figma.`;
+    post(`${scale}× PNG copied to clipboard.`);
   } catch (error) {
     previewStatus.textContent = humanError(error);
   } finally {
