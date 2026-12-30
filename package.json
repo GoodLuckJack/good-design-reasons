@@ -5,11 +5,11 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.6.0"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "tsc --noEmit && npm run build && node --test scripts/foundation.test.mjs && node scripts/audit.mjs"
+    "check": "tsc --noEmit && tsc -p tsconfig.core.json && npm run build && node --experimental-strip-types --test scripts/*.test.mjs && node scripts/audit.mjs"
   },
   "devDependencies": {
     "axe-core": "4.11.1",

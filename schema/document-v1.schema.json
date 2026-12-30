@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: MIT",
+  "title": "Good Design Reasons document version 1",
+  "description": "Runtime validation additionally checks mark ID uniqueness, region bounds and base64 payload length.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "title",
+    "image",
+    "marks",
+    "style"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "good-design-reasons"
+    },
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "$ref": "#/$defs/nonblank"
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "alt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/dimension"
+        },
+        "height": {
+          "$ref": "#/$defs/dimension"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 16777216,
+          "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}(?![\\s\\S])"
+        }
+      }
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mark"
+      }
+    },
+    "style": {
+      "type": "object",
+      "required": [
+        "theme",
+        "layout"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "layout": {
+          "enum": [
+            "side",
+            "around",
+            "cards"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonblank": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "dimension": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "unit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "region": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/unit"
+        },
+        "y": {
+          "$ref": "#/$defs/unit"
+        },
+        "w": {
+          "$ref": "#/$defs/unit"
+        },
+        "h": {
+          "$ref": "#/$defs/unit"
+        }
+      }
+    },
+    "mark": {
+      "type": "object",
+      "required": [
+        "id",
+        "verdict",
+        "region",
+        "what",
+        "principle",
+        "why"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "verdict": {
+          "enum": [
+            "good",
+            "bad",
+            "depends"
+          ]
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "what": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "principle": {
+          "enum": [
+            "grouping",
+            "alignment",
+            "contrast",
+            "hierarchy",
+            "target-size",
+            "feedback",
+            "consistency",
+            "recognition",
+            "error-prevention",
+            "reading-order",
+            "color-cues",
+            "non-text-contrast",
+            "input-labels",
+            "error-identification",
+            "error-recovery",
+            "redundant-entry",
+            "visible-focus",
+            "focus-order",
+            "keyboard",
+            "drag-alternative",
+            "reflow",
+            "text-spacing",
+            "resize-text",
+            "pointer-cancellation",
+            "custom"
+          ]
+        },
+        "why": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "try": {
+          "$ref": "#/$defs/nonblank"
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "contrast",
+                "size",
+                "spacing"
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/nonblank"
+            }
+          }
+        }
+      },
+      "if": {
+        "required": [
+          "verdict"
+        ],
+        "properties": {
+          "verdict": {
+            "const": "bad"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "try"
+        ]
+      }
+    }
+  }
+}
