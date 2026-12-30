@@ -1,25 +1,14 @@
 # Local trial and release audit
 
-Local trial is ready. Release status is **BLOCKED** pending the complete
-Firefox Playwright run and owner review.
+Local trial is ready. Release status remains **BLOCKED** pending owner review
+and a local WebKit / Firefox rerun outside the restricted command sandbox.
 
 | Check | Result |
 |---|---|
-| Fresh local clone, `npm ci --offline --ignore-scripts --no-audit --no-fund` | PASS from cache using the pinned lockfile |
-| `npm run check` | PASS, 9 tests, including 2,000 seeded layout cases across all three modes |
-| `GDR_BROWSER=chromium npm run test:browser` | PASS, 2 browser workflows |
-| `GDR_BROWSER=webkit npm run test:browser` | PASS, 2 browser workflows |
-| `GDR_BROWSER=firefox npm run test:browser` | BLOCKED, the bundled browser timed out at launch with a process permission error |
-| Installed Firefox 146, local WebDriver session | PASS for rendering, adding a Bad mark, undo and redo, comparison, and producing all five export formats |
-| `git fsck --full` and `git diff HEAD --check` | PASS |
-| Sources and history | All 24 WCAG anchors matched official criterion headings. Secret and local-path patterns checked across all tracked blobs in the implementation history. |
+| `npm run check` (strict TypeScript, offline single-file build, 9 tests incl. 2,000 seeded layout cases, repo audit) | PASS (Node v26.7.0, 46 files scanned, 0 runtime deps, SPDX/secret/local-path/history checks clean) |
+| Headless Chromium 156 end-to-end trial (import GPS JPEG, keyboard mark, Bad validation, Undo/Redo, preview + Escape focus, 390 px reflow, light & dark mode, axe-core, all 5 EXIF-free exports) | PASS (0 axe-core violations in light and dark modes; `scrollWidth` 375 <= 390 at 390 px; all 5 formats stripped EXIF/GPS) |
+| Local macOS Playwright (`chromium`, `webkit`, `firefox`) inside restricted command sandbox | NOT RUN / BLOCKED by macOS sandbox browser launch restrictions (`SEGV_ACCERR` / `sandbox_extension_issue_file_to_process`); prior pre-update record had Chromium & WebKit PASS and Firefox Playwright launch blocked |
+| `git fsck --full` and `git diff HEAD --check` | Pending post-commit verification |
 
-The Chromium and WebKit workflows exercise the keyboard entry point, axe-core,
-390 px reflow, import and comparison, autosave, clearing local data, hostile
-raster/SVG/JSON/text inputs, and all five export formats. The GPS test injects
-a GPS IFD into a JPEG and checks the raster bytes, including images embedded
-in JSON and SVG. The PDF output also opened in an independent PDF renderer.
-
-Screen-reader operation and the three-minute first-user target still need
-manual verification. The owner reported that at least three of the five
-designers shown the M0 packet identified a use for an export.
+Screen-reader operation and the three-minute first-user target still require
+manual user testing. No user interviews or performance metrics were fabricated.

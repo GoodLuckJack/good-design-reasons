@@ -6,8 +6,10 @@ import type { Rect } from "../core/layout.ts";
 export function badgePlacer(image: Rect) {
   const placed: Rect[] = [];
   return (region: Rect, width: number, height: number): Rect => {
-    const initialX = region.x + region.width - width;
-    const initialY = region.y - height / 2;
+    const smallTarget = region.width > 0 && region.height > 0 &&
+      region.width <= width * 1.15 && region.height <= height * 1.15;
+    const initialX = smallTarget ? region.x + region.width / 2 - width / 2 : region.x + region.width - width;
+    const initialY = smallTarget ? region.y - height - 4 : region.y - height / 2;
     const at = (x: number, y: number): Rect => ({
       x: Math.max(image.x, Math.min(image.x + image.width - width, x)),
       y: Math.max(image.y, Math.min(image.y + image.height - height, y)),

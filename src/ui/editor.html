@@ -3,7 +3,10 @@
 <header class="masthead">
   <div class="identity">
     <span class="logo" aria-hidden="true"></span>
-    <h1>Good Design Reasons</h1>
+    <div>
+      <h1>Good Design Reasons</h1>
+      <p class="tagline">Annotate a UI, back it with principles and evidence, and export slide-ready figures.</p>
+    </div>
   </div>
   <div class="top-actions">
     <label class="visually-hidden" for="export-format">Export format</label>
@@ -16,6 +19,12 @@
   </div>
 </header>
 <main id="workspace" tabindex="-1">
+  <ol class="workflow-steps" aria-label="Critique workflow">
+    <li><span>1</span> Import screenshot or pick an example</li>
+    <li><span>2</span> Click or drag on the image to mark</li>
+    <li><span>3</span> Explain why with principles &amp; evidence</li>
+    <li><span>4</span> Preview &amp; export for slides or reviews</li>
+  </ol>
   <section class="workspace-bar" aria-label="Workspace controls">
     <div class="import">
       <div class="import-actions">
@@ -34,9 +43,9 @@
   <details class="quick-start">
     <summary>How to use</summary>
     <ol>
-      <li><strong>Open a design.</strong> Choose an example, open a screenshot, drop it into the workspace, or paste it.</li>
-      <li><strong>Mark what you notice.</strong> Click for a point, drag a region, or choose New mark. Pick a verdict and explain what you see and why it matters. For Bad marks, suggest a change.</li>
-      <li><strong>Export your critique.</strong> Use PNG or PDF to share the figure. Choose JSON to reopen it for editing.</li>
+      <li><strong>Open a design.</strong> Start with the fictional example, try the Before &amp; after example, or open, drop, or paste your own screenshot.</li>
+      <li><strong>Mark what you notice.</strong> Click for a point, drag a region, click a numbered badge to edit it, or choose New mark. Pick Good, Bad, or Depends, link a principle, and attach contrast or target-size evidence. For Bad marks, suggest a concrete change.</li>
+      <li><strong>Preview and export.</strong> Use Preview figure to inspect the standalone slide layout, then export PNG 2×, PDF, SVG, Markdown, or editable JSON.</li>
     </ol>
   </details>
   <p id="status" class="status" role="status"></p>
@@ -48,7 +57,7 @@
       </div>
       <div class="panels" id="panels"></div>
       <div class="stage-toolbar">
-        <p id="stage-help">Click for a point or drag to mark a region.</p>
+        <p id="stage-help">Click for a point, drag to mark a region, or click a badge to edit.</p>
         <div class="measure-actions">
           <button id="contrast" aria-pressed="false">Pick contrast colors</button>
           <button id="size">Measure size</button>
@@ -56,6 +65,7 @@
       </div>
       <fieldset id="evidence-tools" hidden>
         <legend>Measured evidence</legend>
+        <p class="evidence-caveat">Screenshot measurements are approximate due to antialiasing and scaling; verify colors and hit areas in code.</p>
         <div class="settings-grid">
           <label>Contrast target <select id="contrast-use"><option value="normal-text">Normal text</option><option value="large-text">Large text</option><option value="non-text">Non-text</option></select></label>
           <label>Pixels per CSS px <input id="scale" type="number" min="0.01" max="1000" step="any" value="1"></label>
@@ -80,12 +90,12 @@
       <form id="mark-form" hidden novalidate>
         <h2 id="form-heading">New mark</h2>
         <label>Verdict <select id="verdict" required><option value="good">Good</option><option value="bad">Bad</option><option value="depends">Depends</option></select></label>
-        <label>What <textarea id="what" rows="2" required></textarea></label>
-        <label>Find a principle <input id="principle-query" type="search" placeholder="Search principles"></label>
+        <label>What <textarea id="what" rows="2" placeholder="Describe one concrete observation on the screen." required></textarea></label>
+        <label>Find a principle <input id="principle-query" type="search" placeholder="Search 24 WCAG principles (e.g. contrast, label, target)"></label>
         <label>Principle <select id="principle"></select></label>
         <p class="principle-guide" id="principle-guide"></p>
-        <label>Why <textarea id="why" rows="2" required></textarea></label>
-        <label>Try <textarea id="try" rows="2" aria-describedby="try-help"></textarea></label>
+        <label>Why <textarea id="why" rows="2" placeholder="Explain the user impact behind this judgment." required></textarea></label>
+        <label>Try <textarea id="try" rows="2" placeholder="Suggest a specific, testable change." aria-describedby="try-help"></textarea></label>
         <p id="try-help">Required for Bad marks.</p>
         <details id="region-settings">
           <summary>Region coordinates</summary>
@@ -113,14 +123,20 @@
   </div>
 </main>
 <footer class="footer">
-  <p>Saved on this device when local storage is available.</p>
+  <p>Images stay on your device. Saved locally when browser storage is available.</p>
   <button id="delete-data">Delete local data</button>
 </footer>
 
 <dialog id="figure-preview" aria-labelledby="preview-heading">
   <div class="preview-heading">
-    <h2 id="preview-heading">Figure preview</h2>
-    <form method="dialog"><button autofocus>Close</button></form>
+    <div>
+      <h2 id="preview-heading">Figure preview</h2>
+      <p class="preview-subtitle">Standalone layout as exported for slides, reviews, and case studies.</p>
+    </div>
+    <div class="preview-actions">
+      <button type="button" class="primary" id="preview-export">Export now</button>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </div>
   </div>
   <div id="preview-image"></div>
 </dialog>

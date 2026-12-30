@@ -7,7 +7,9 @@ import { isPrincipleId, principles, searchPrinciples } from "../core/principles.
 import { validateDocument } from "../core/validation.ts";
 import { createHistory, parseWorkspace, workspace } from "../core/workspace.ts";
 import type { Workspace } from "../core/workspace.ts";
-import { exampleDocument, exampleNames } from "../render/examples.ts";
+import {
+  comparisonExampleIndex, comparisonExampleWorkspace, exampleDocument, exampleNames, sizeMeasurementNote,
+} from "../render/examples.ts";
 import { sanitizeEmbeddedImage, sanitizeRaster } from "../render/raster.ts";
 import { createStage, verdictStyle } from "../render/stage.ts";
 import { exportFigure } from "../render/export.ts";
@@ -48,11 +50,13 @@ let pickCount: number | undefined;
 let changed = false;
 let writes: Promise<unknown> = Promise.resolve();
 let draftReturn: HTMLElement | undefined;
+let stageRepainters: Array<() => void> = [];
 
 const current = () => journal.current;
 const active = () => current()[side] ?? current().before;
 const post = (message: string) => { status.textContent = message; };
 const humanError = (error: unknown) => error instanceof Error ? error.message : String(error);
+const repaintStages = () => { for (const repaint of stageRepainters) repaint(); };
 
 for (const [index, name] of exampleNames.entries()) select("examples").add(new Option(name, String(index)));
 select("examples").add(new Option("Current design", "", true, false), 0);
@@ -87,6 +91,8 @@ function finishDraft(focus: boolean) {
   pickCount = undefined;
   evidence = undefined;
   button("contrast").setAttribute("aria-pressed", "false");
+  repaintStages();
+  renderNotes();
   if (focus) (draftReturn?.isConnected ? draftReturn : button("new-mark")).focus();
 }
 
@@ -117,7 +123,7 @@ function renderNotes() {
     if (verdictFilter !== "all" && mark.verdict !== verdictFilter) return;
     visible++;
     const item = document.createElement("li");
-    item.className = "note " + mark.verdict;
+    item.className = "note " + mark.verdict + (editing?.id === mark.id ? " active" : "");
     const head = document.createElement("div");
     head.className = "note-head";
     const label = document.createElement("strong");
@@ -187,6 +193,7 @@ function activate(next: typeof side) {
 function paint() {
   const comparison = current().after;
   panels.replaceChildren();
+  stageRepainters = [];
   panels.classList.toggle("comparison", Boolean(comparison));
   button("compare").setAttribute("aria-pressed", String(Boolean(comparison)));
   button("undo").disabled = !journal.canUndo;
@@ -207,20 +214,32 @@ function paint() {
       caption.append(label, toggle);
       panel.append(caption);
     }
-    const stage = createStage(doc, region => {
-      if (form.hidden) startDraft(region);
-      else {
-        exactRegion = region;
-        for (const key of coordinates) input("region-" + key).value = String(region[key] * 100);
-        if (evidence?.kind === "size") {
-          evidence = undefined;
-          byId("form-evidence").textContent = "";
+    const stage = createStage(
+      doc,
+      region => {
+        if (form.hidden) startDraft(region);
+        else {
+          exactRegion = region;
+          for (const key of coordinates) input("region-" + key).value = String(region[key] * 100);
+          if (evidence?.kind === "size") {
+            evidence = undefined;
+            byId("form-evidence").textContent = "";
+          }
+          post("Mark region updated.");
         }
-        post("Mark region updated.");
-      }
-    }, sampleColor,
-      () => activate(position), () => pickCount !== undefined,
-      () => post("This image could not be displayed."));
+      },
+      sampleColor,
+      () => activate(position),
+      () => pickCount !== undefined,
+      () => post("This image could not be displayed."),
+      mark => {
+        activate(position);
+        startDraft(mark.region, mark);
+        post("Editing selected mark.");
+      },
+      () => (side === position ? editing?.id : undefined),
+    );
+    stageRepainters.push(() => stage.paint());
     panel.append(stage.canvas);
     panels.append(panel);
   }
@@ -272,6 +291,8 @@ function startDraft(region = defaultRegion, mark?: Mark, returnTo?: HTMLElement)
   for (const key of coordinates) input("region-" + key).value = String(region[key] * 100);
   byId<HTMLDetailsElement>("region-settings").open = !mark && region === defaultRegion;
   byId("form-evidence").textContent = evidence?.value ?? "";
+  repaintStages();
+  renderNotes();
   select("verdict").focus();
 }
 
@@ -340,7 +361,7 @@ button("compare").onclick = () => {
   } else {
     const base = current().before;
     side = "after";
-    replace(workspace(base, { ...base, title: base.title + " · After", marks: [] }),
+    replace(workspace(base, { ...base, marks: [] }),
       "After figure added. Open another image to replace it.");
   }
 };
@@ -348,8 +369,14 @@ button("compare").onclick = () => {
 select("examples").onchange = () => {
   const selected = select("examples").value;
   if (selected === "") return;
-  if (current().after) replace({ ...current(), [side]: exampleDocument(Number(selected)) }, "Example opened.");
-  else replace(workspace(exampleDocument(Number(selected))), "Example opened.");
+  const index = Number(selected);
+  if (index === comparisonExampleIndex) {
+    side = "before";
+    replace(comparisonExampleWorkspace(), "Before & after example opened.");
+    return;
+  }
+  if (current().after) replace({ ...current(), [side]: exampleDocument(index) }, "Example opened.");
+  else replace(workspace(exampleDocument(index)), "Example opened.");
 };
 
 button("open").onclick = () => file.click();
@@ -477,7 +504,10 @@ button("use-size").onclick = () => {
     return;
   }
   const { width, height } = active().image;
-  applyEvidence({ kind: "size", value: `${(region.w * width / scale).toFixed(1)} × ${(region.h * height / scale).toFixed(1)} CSS px at ${scale} image px per CSS px.` });
+  applyEvidence({
+    kind: "size",
+    value: `${(region.w * width / scale).toFixed(1)} × ${(region.h * height / scale).toFixed(1)} CSS px at ${scale} image px per CSS px. ${sizeMeasurementNote}`,
+  });
 };
 
 button("delete-data").onclick = async () => {
@@ -506,6 +536,18 @@ button("delete-data").onclick = async () => {
   }
 };
 
+async function runExport(trigger: HTMLButtonElement) {
+  trigger.disabled = true;
+  try {
+    await exportFigure(current(), select("export-format").value);
+    post("Export prepared.");
+  } catch (error) {
+    post("Could not export. " + humanError(error));
+  } finally {
+    trigger.disabled = false;
+  }
+}
+
 const preview = byId<HTMLDialogElement>("figure-preview");
 preview.addEventListener("close", () => {
   byId("preview-image").replaceChildren();
@@ -528,17 +570,8 @@ button("preview").onclick = async () => {
   }
 };
 
-button("export").onclick = async () => {
-  button("export").disabled = true;
-  try {
-    await exportFigure(current(), select("export-format").value);
-    post("Export prepared.");
-  } catch (error) {
-    post("Could not export. " + humanError(error));
-  } finally {
-    button("export").disabled = false;
-  }
-};
+button("preview-export").onclick = () => void runExport(button("preview-export"));
+button("export").onclick = () => void runExport(button("export"));
 
 paint();
 void readLocal().then(value => {

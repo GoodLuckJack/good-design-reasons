@@ -1,22 +1,48 @@
 // SPDX-License-Identifier: MIT
 
+import { compareContrast } from "../core/contrast.ts";
+import type { RGB } from "../core/contrast.ts";
 import type { Doc, Mark } from "../core/document.ts";
+import { workspace } from "../core/workspace.ts";
+import type { Workspace } from "../core/workspace.ts";
 import { canvasContext } from "./raster.ts";
+
+export const sizeMeasurementNote = "Approximate from screenshot pixels; verify hit area in code.";
+
+function hex(rgb: RGB) {
+  return "#" + rgb.map(channel => channel.toString(16).padStart(2, "0")).join("");
+}
+
+function contrastEvidence(fg: RGB, bg: RGB, use: "normal-text" | "large-text" | "non-text" = "normal-text"): Mark["evidence"] {
+  const result = compareContrast(fg, bg, use);
+  return {
+    kind: "contrast",
+    value: `${hex(fg)} / ${hex(bg)}: ${result.ratio.toFixed(2)}:1. ${result.meetsMinimum ? "Meets" : "Below"} ${result.minimum}:1 (WCAG ${result.criterion}). ${result.note}`,
+  };
+}
+
+function sizeEvidence(w: number, h: number, scale = 1): Mark["evidence"] {
+  return {
+    kind: "size",
+    value: `${(w / scale).toFixed(1)} × ${(h / scale).toFixed(1)} CSS px at ${scale} image px per CSS px. ${sizeMeasurementNote}`,
+  };
+}
 
 const examples = [
   { title: "A clearer class signup", brand: "Mosskiln Studio", headline: "Reserve a place",
     intro: "Saturday ceramics · 10:30 AM", label: "Email address", detail: "Your name",
     action: "Reserve my place", footer: "Includes clay and firing.", accent: "#235744", paper: "#e7efe6",
-    kind: "form", good: "Email has a label above the field.",
-    why: "Learners can still identify the field while typing.",
-    bad: "The name field relies on a placeholder.", impact: "When it clears, people revisiting the form may forget what belongs there.",
-    change: "Place a persistent “Your name” label above the field." },
+    kind: "form", good: "Email keeps a persistent label above a 48 px input.",
+    why: "Learners can still verify what the field expects while typing or reviewing.",
+    bad: "The name field uses a pale placeholder as its only label.",
+    impact: "Once the learner types, the label vanishes and low contrast makes it harder to scan beforehand.",
+    change: "Place a persistent dark “Your name” label above the field." },
   { title: "The last ferry crossing", brand: "Reedloop Ferry", headline: "West Quay departures",
     intro: "Friday service · Pier 2", label: "Next crossing", value: "15:20 · Today", detail: "Last crossing · 21:40",
     action: "View timetable", footer: "Bicycles welcome.", accent: "#344e76", paper: "#e7edf5",
     kind: "schedule", good: "The next crossing has a descriptive label.", why: "Riders can recognize the information they need before reading the details.",
     bad: "The last crossing is shown in pale gray.", impact: "Riders may miss their final trip when they struggle to distinguish the text.",
-    change: "Darken the departure time and check its contrast." },
+    change: "Darken the departure time to #26332e on #f4f4ef and verify contrast." },
   { title: "A trail worth saving", brand: "Sedgepath Walks", headline: "Plan a marsh walk",
     intro: "Three short walks near the coast", label: "Alder Bend · 2 km", value: "40–55 minutes", detail: "Conditions after rain",
     action: "View walking routes", footer: "Start at the river gate.", accent: "#654525", paper: "#f0e9db",
@@ -43,10 +69,15 @@ const examples = [
     change: "Keep the access requirements label above the input." },
 ] as const;
 
-export const exampleNames = examples.map(example => example.brand);
+export const exampleNames = [...examples.map(example => example.brand), "Reedloop Ferry · Before & after"];
+export const comparisonExampleIndex = examples.length;
+
+function preferredTheme(): Doc["style"]["theme"] {
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
 
 export function exampleDocument(index: number): Doc {
-  const entry = examples[index];
+  const entry = examples[index] ?? examples[0];
   const canvas = document.createElement("canvas");
   canvas.width = 780;
   canvas.height = 565;
@@ -61,6 +92,9 @@ export function exampleDocument(index: number): Doc {
     ctx.fillText(label, x, y);
   };
 
+  const detailRgb: RGB = entry.kind === "form" ? [136, 142, 137] : [150, 154, 147];
+  const fieldBgRgb: RGB = [244, 244, 239];
+
   rect(0, 0, 780, 565, entry.paper);
   rect(75, 47, 630, 471, "#fffdf8");
   rect(75, 47, 630, 5, entry.accent);
@@ -71,22 +105,147 @@ export function exampleDocument(index: number): Doc {
   text(107, 256, entry.label, "bold 19px system-ui");
   rect(107, 267, 566, 48, "#eaece6");
   if (entry.kind === "schedule") text(121, 298, entry.value, "19px system-ui", entry.accent);
-  rect(107, 330, 566, 48, "#f4f4ef");
-  text(121, 360, entry.detail, "19px system-ui", entry.kind === "form" ? "#56605b" : "#969a93");
+  rect(107, 330, 566, 48, hex(fieldBgRgb));
+  text(121, 360, entry.detail, "19px system-ui", hex(detailRgb));
   rect(107, 409, 265, 48, entry.accent);
   text(122, 439, entry.action, "bold 17px system-ui", "#ffffff");
   text(108, 490, entry.footer, "16px system-ui", "#4e5752");
 
   const marks: Mark[] = [
-    { id: "example-good", verdict: "good", region: { x: 102 / 780, y: 231 / 565, w: 578 / 780, h: 89 / 565 },
-      what: entry.good, principle: entry.kind === "form" ? "input-labels" : "grouping", why: entry.why },
-    { id: "example-bad", verdict: "bad", region: { x: 102 / 780, y: 326 / 565, w: 578 / 780, h: 57 / 565 },
-      what: entry.bad, principle: entry.kind === "form" ? "input-labels" : "contrast", why: entry.impact, try: entry.change },
+    {
+      id: "example-good", verdict: "good", region: { x: 102 / 780, y: 231 / 565, w: 578 / 780, h: 89 / 565 },
+      what: entry.good, principle: entry.kind === "form" ? "input-labels" : "grouping", why: entry.why,
+      ...(index === 0 ? { evidence: sizeEvidence(566, 48, 1) } : {}),
+    },
+    {
+      id: "example-bad", verdict: "bad", region: { x: 102 / 780, y: 326 / 565, w: 578 / 780, h: 57 / 565 },
+      what: entry.bad, principle: entry.kind === "form" ? "input-labels" : "contrast", why: entry.impact, try: entry.change,
+      evidence: contrastEvidence(detailRgb, fieldBgRgb, "normal-text"),
+    },
   ];
 
   return {
     format: "good-design-reasons", version: 1, title: entry.title,
     image: { width: 780, height: 565, alt: entry.brand + ". " + entry.headline + ".", dataUrl: canvas.toDataURL() },
-    marks, style: { theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", layout: "side" },
+    marks, style: { theme: preferredTheme(), layout: "side" },
   };
+}
+
+function drawFerryScreen(improved: boolean): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = 780;
+  canvas.height = 565;
+  const ctx = canvasContext(canvas);
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  const text = (x: number, y: number, label: string, font: string, color = "#202c2a") => {
+    ctx.fillStyle = color;
+    ctx.font = font;
+    ctx.fillText(label, x, y);
+  };
+
+  const accent = "#2c4a70";
+  rect(0, 0, 780, 565, "#e7edf5");
+  rect(75, 47, 630, 471, "#fffdf8");
+  rect(75, 47, 630, 5, accent);
+  rect(106, 82, 11, 11, accent);
+  text(128, 94, "REEDLOOP FERRY", "bold 17px system-ui", accent);
+  text(106, 160, "West Quay departures", "bold 40px Georgia", "#1e2730");
+  text(107, 196, "Friday service · Pier 2", "19px system-ui", "#4e5752");
+  text(107, 248, "Next crossing", "bold 18px system-ui", "#1e2730");
+  rect(107, 260, 566, 48, "#eaece6");
+  text(121, 291, "15:20 · Today", "bold 19px system-ui", accent);
+
+  rect(107, 326, 566, 52, "#f4f4ef");
+  if (improved) {
+    text(121, 359, "Last crossing · 21:40", "bold 19px system-ui", "#26332e");
+    rect(468, 330, 196, 44, accent);
+    text(493, 358, "Fare & pier info", "bold 16px system-ui", "#ffffff");
+  } else {
+    text(121, 359, "Last crossing · 21:40", "19px system-ui", "#969a93");
+    rect(636, 342, 20, 20, "#d7dce2");
+    text(643, 357, "i", "bold 14px system-ui", "#4f5b66");
+  }
+
+  rect(107, 412, 265, 48, accent);
+  text(128, 442, "View full timetable", "bold 17px system-ui", "#ffffff");
+  text(108, 492, "Bicycles welcome on all crossings.", "16px system-ui", "#4e5752");
+  return canvas.toDataURL();
+}
+
+export function comparisonExampleWorkspace(): Workspace {
+  const theme = preferredTheme();
+  const fieldBg: RGB = [244, 244, 239];
+  const paleText: RGB = [150, 154, 147];
+  const darkText: RGB = [38, 51, 46];
+
+  const before: Doc = {
+    format: "good-design-reasons",
+    version: 1,
+    title: "Can riders spot the last ferry?",
+    image: {
+      width: 780, height: 565,
+      alt: "Reedloop Ferry timetable before redesign.",
+      dataUrl: drawFerryScreen(false),
+    },
+    marks: [
+      {
+        id: "ferry-before-contrast",
+        verdict: "bad",
+        region: { x: 112 / 780, y: 332 / 565, w: 278 / 780, h: 40 / 565 },
+        what: "The final crossing time is set in pale gray on off-white.",
+        principle: "contrast",
+        why: "Riders checking the timetable outdoors or with low vision can miss the last boat home.",
+        try: "Darken the final crossing text to #26332e on #f4f4ef.",
+        evidence: contrastEvidence(paleText, fieldBg, "normal-text"),
+      },
+      {
+        id: "ferry-before-target",
+        verdict: "bad",
+        region: { x: 636 / 780, y: 342 / 565, w: 20 / 780, h: 20 / 565 },
+        what: "The fare-info control is drawn as a 20 × 20 square.",
+        principle: "target-size",
+        why: "Small touch targets increase mis-taps for riders checking schedules on the move.",
+        try: "Replace the icon with a labeled button at least 44 px tall.",
+        evidence: sizeEvidence(20, 20, 1),
+      },
+    ],
+    style: { theme, layout: "cards" },
+  };
+
+  const after: Doc = {
+    format: "good-design-reasons",
+    version: 1,
+    title: "High-contrast time and a 44 px action",
+    image: {
+      width: 780, height: 565,
+      alt: "Reedloop Ferry timetable after redesign.",
+      dataUrl: drawFerryScreen(true),
+    },
+    marks: [
+      {
+        id: "ferry-after-contrast",
+        verdict: "good",
+        region: { x: 112 / 780, y: 332 / 565, w: 278 / 780, h: 40 / 565 },
+        what: "The last crossing uses dark ink and medium emphasis.",
+        principle: "contrast",
+        why: "The final departure stands out clearly at a glance, even in bright daylight.",
+        evidence: contrastEvidence(darkText, fieldBg, "normal-text"),
+      },
+      {
+        id: "ferry-after-target",
+        verdict: "good",
+        region: { x: 468 / 780, y: 330 / 565, w: 196 / 780, h: 44 / 565 },
+        what: "Fare and pier details now use a 196 × 44 labeled button.",
+        principle: "target-size",
+        why: "Riders can recognize what the control opens and tap it reliably with one hand.",
+        evidence: sizeEvidence(196, 44, 1),
+      },
+    ],
+    style: { theme, layout: "cards" },
+  };
+
+  return workspace(before, after);
 }

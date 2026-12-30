@@ -11,3 +11,5 @@
 - Add before-and-after comparison and all five export formats.
 - Inspect and normalize raster uploads and remove metadata from exported images.
 - Refine the editor workspace and add quick instructions, verdict filters, and a figure preview.
+- Add a four-step workflow guide, click-badge-to-edit selection, a built-in Before & after fictional example, and screenshot limitation notes for size evidence.
+- Redesign single-figure and Before & after visual exports for portfolio slides with edge-anchored leaders, structured card hierarchy, and WCAG reference footers.
