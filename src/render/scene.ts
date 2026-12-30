@@ -20,8 +20,8 @@ export type Scene = { width: number; height: number; items: Drawing[] };
 const bodyLineHeight = 17;
 const smallLineHeight = 15;
 const cardWidth = 286;
-const singleWidthLimit = 560;
-const compareWidthLimit = 500;
+const singleWidthLimit = 760;
+const compareWidthLimit = 620;
 const padX = 24;
 const exportBadgeHeight = { compact: 18, medium: 21, large: 25 } as const;
 

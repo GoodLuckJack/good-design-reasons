@@ -645,10 +645,27 @@ button("preview-copy").onclick = async () => {
 button("preview-export").onclick = () => void runExport(button("preview-export"));
 button("export").onclick = () => void runExport(button("export"));
 
+function upgradeLegacyExample(doc: Doc): Doc {
+  if (doc.image.width !== 780 || doc.image.height !== 565) return doc;
+  for (let i = 0; i < comparisonExampleIndex; i++) {
+    const fresh = exampleDocument(i);
+    if (fresh.image.alt === doc.image.alt) return { ...doc, image: fresh.image };
+  }
+  const cmp = comparisonExampleWorkspace();
+  if (cmp.before.image.alt === doc.image.alt) return { ...doc, image: cmp.before.image };
+  if (cmp.after && cmp.after.image.alt === doc.image.alt) return { ...doc, image: cmp.after.image };
+  return doc;
+}
+
 paint();
 void readLocal().then(value => {
   if (!value || changed) return;
-  journal.reset(parseWorkspace(value));
+  const restored = parseWorkspace(value);
+  const upgraded = workspace(
+    upgradeLegacyExample(restored.before),
+    restored.after ? upgradeLegacyExample(restored.after) : undefined,
+  );
+  journal.reset(upgraded);
   select("examples").value = "";
   paint();
   post("Restored your saved figure.");

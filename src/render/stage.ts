@@ -25,6 +25,8 @@ export type StageDraft = {
 type BadgeHit = { mark: Mark; x: number; y: number; width: number; height: number };
 
 const badgeScaleFactor = { compact: 0.84, medium: 1, large: 1.2 } as const;
+const maxStageEdge = 8192;
+const maxStagePixels = 32_000_000;
 
 export function createStage(
   doc: Doc, onRegion: (region: Region) => void, onPick: (color: RGB) => void,
@@ -36,14 +38,36 @@ export function createStage(
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", doc.image.alt || "Design image");
 
-  // Keep crisp Retina resolution on HiDPI screens while operating in clean logical units
-  const logicalScale = Math.min(1, 1400 / Math.max(doc.image.width, doc.image.height));
-  const logicalW = Math.max(1, Math.round(doc.image.width * logicalScale));
-  const logicalH = Math.max(1, Math.round(doc.image.height * logicalScale));
-  const rawDpr = typeof window !== "undefined" ? Math.max(2, window.devicePixelRatio || 2) : 2;
-  const dpr = Math.min(3, rawDpr, 4096 / Math.max(logicalW, logicalH));
-  canvas.width = Math.max(1, Math.round(logicalW * dpr));
-  canvas.height = Math.max(1, Math.round(logicalH * dpr));
+  // Normalized UI drawing coordinate space (width = 1000) so marks & badges stay
+  // visually proportional regardless of image dimensions or aspect ratio, while
+  // backing buffer pixels match native Retina resolution up to 8192px / 32MP.
+  const aspect = Math.max(0.05, doc.image.height / Math.max(1, doc.image.width));
+  const uiW = 1000;
+  const uiH = uiW * aspect;
+
+  function computeBufferSize(cssWidthHint = 0) {
+    const dpr = typeof window !== "undefined" ? Math.min(3, Math.max(2, window.devicePixelRatio || 2)) : 2;
+    const minDisplayW = Math.round((cssWidthHint > 0 ? cssWidthHint : 960) * dpr);
+    let targetW = Math.max(doc.image.width, minDisplayW);
+    let targetH = Math.round(targetW * aspect);
+    const maxEdge = Math.max(targetW, targetH);
+    if (maxEdge > maxStageEdge) {
+      const shrink = maxStageEdge / maxEdge;
+      targetW = Math.max(1, Math.round(targetW * shrink));
+      targetH = Math.max(1, Math.round(targetH * shrink));
+    }
+    const pixels = targetW * targetH;
+    if (pixels > maxStagePixels) {
+      const shrink = Math.sqrt(maxStagePixels / pixels);
+      targetW = Math.max(1, Math.round(targetW * shrink));
+      targetH = Math.max(1, Math.round(targetH * shrink));
+    }
+    return { width: targetW, height: targetH };
+  }
+
+  const initialSize = computeBufferSize();
+  canvas.width = initialSize.width;
+  canvas.height = initialSize.height;
 
   const ctx = canvasContext(canvas);
   const reducedMotion = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,16 +81,28 @@ export function createStage(
   let dashPhase = 0;
   let rafId: number | undefined;
 
+  function syncBufferToDisplay() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return false;
+    const next = computeBufferSize(rect.width);
+    if (Math.abs(canvas.width - next.width) > 4 || Math.abs(canvas.height - next.height) > 4) {
+      canvas.width = next.width;
+      canvas.height = next.height;
+      return true;
+    }
+    return false;
+  }
+
   function drawMark(
     region: Region, verdict: Mark["verdict"], place: ReturnType<typeof badgePlacer>,
     mark: Mark, number: number,
   ) {
     const style = verdictStyle[verdict];
-    const baseSize = Math.max(20, Math.min(30, logicalW / 28)) * badgeFactor;
-    const x = region.x * logicalW;
-    const y = region.y * logicalH;
-    const w = region.w * logicalW;
-    const h = region.h * logicalH;
+    const baseSize = 28 * badgeFactor;
+    const x = region.x * uiW;
+    const y = region.y * uiH;
+    const w = region.w * uiW;
+    const h = region.h * uiH;
     const selected = getSelectedId?.() === mark.id;
 
     if (selected && (w || h)) {
@@ -79,7 +115,7 @@ export function createStage(
     }
 
     ctx.strokeStyle = style.color;
-    ctx.lineWidth = selected ? Math.max(2.4, baseSize / 8) : Math.max(1.8, baseSize / 10);
+    ctx.lineWidth = selected ? Math.max(2.6, baseSize / 8) : Math.max(2.0, baseSize / 10);
     ctx.setLineDash([...style.dash]);
     ctx.lineDashOffset = 0;
     if (w || h) ctx.strokeRect(x, y, w, h);
@@ -115,34 +151,31 @@ export function createStage(
 
   function drawMarchingAnts(region: Region, verdict: Mark["verdict"]) {
     const color = verdictStyle[verdict].color;
-    const x = region.x * logicalW;
-    const y = region.y * logicalH;
-    const w = region.w * logicalW;
-    const h = region.h * logicalH;
-    const strokeW = Math.max(2.2, logicalW / 380);
+    const x = region.x * uiW;
+    const y = region.y * uiH;
+    const w = region.w * uiW;
+    const h = region.h * uiH;
+    const strokeW = 2.6;
 
     ctx.save();
     if (w > 0 || h > 0) {
       ctx.fillStyle = "rgba(89, 52, 145, 0.08)";
       ctx.fillRect(x, y, w, h);
 
-      // High-contrast white under-stroke
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
       ctx.lineWidth = strokeW + 1.4;
       ctx.setLineDash([]);
       ctx.strokeRect(x, y, w, h);
 
-      // Animated marching-ants dashed overlay
       ctx.strokeStyle = color;
       ctx.lineWidth = strokeW;
-      ctx.setLineDash([7, 5]);
+      ctx.setLineDash([8, 5]);
       ctx.lineDashOffset = -dashPhase;
       ctx.strokeRect(x, y, w, h);
       ctx.setLineDash([]);
       ctx.lineDashOffset = 0;
 
-      // Crisp corner handles
-      const handle = Math.max(6, Math.min(9, logicalW / 120));
+      const handle = 8;
       const half = handle / 2;
       for (const [hx, hy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
         ctx.fillStyle = "#fff";
@@ -152,11 +185,10 @@ export function createStage(
         ctx.strokeRect(hx - half, hy - half, handle, handle);
       }
     } else {
-      // Animated ring + crosshair for point mark
-      const radius = Math.max(12, Math.min(18, logicalW / 55));
+      const radius = 15;
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
       ctx.lineWidth = strokeW + 1.2;
       ctx.stroke();
 
@@ -164,7 +196,7 @@ export function createStage(
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.strokeStyle = color;
       ctx.lineWidth = strokeW;
-      ctx.setLineDash([5, 4]);
+      ctx.setLineDash([6, 4]);
       ctx.lineDashOffset = -dashPhase;
       ctx.stroke();
       ctx.setLineDash([]);
@@ -179,19 +211,20 @@ export function createStage(
   }
 
   function renderFrame() {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const scaleX = canvas.width / uiW;
+    const scaleY = canvas.height / uiH;
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.clearRect(0, 0, logicalW, logicalH);
-    if (image) ctx.drawImage(image, 0, 0, logicalW, logicalH);
+    ctx.clearRect(0, 0, uiW, uiH);
+    if (image) ctx.drawImage(image, 0, 0, uiW, uiH);
     badgeHits = [];
-    const place = badgePlacer({ x: 0, y: 0, width: logicalW, height: logicalH });
+    const place = badgePlacer({ x: 0, y: 0, width: uiW, height: uiH });
     const draft = liveDrag
       ? { region: liveDrag, verdict: getDraft?.()?.verdict ?? "depends" as const, editingId: getDraft?.()?.editingId }
       : getDraft?.();
 
     doc.marks.forEach((mark, index) => {
-      // When editing an existing mark, show its live marching-ants region instead of stale border
       if (draft?.editingId === mark.id) return;
       drawMark(mark.region, mark.verdict, place, mark, index + 1);
     });
@@ -202,7 +235,7 @@ export function createStage(
     rafId = undefined;
     const activeDraft = Boolean(liveDrag || getDraft?.());
     if (!activeDraft || !canvas.isConnected || reducedMotion) return;
-    dashPhase = (dashPhase + 0.55) % 24;
+    dashPhase = (dashPhase + 0.6) % 26;
     renderFrame();
     rafId = requestAnimationFrame(tick);
   }
@@ -219,9 +252,20 @@ export function createStage(
     }
   }
 
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => {
+      if (syncBufferToDisplay()) renderFrame();
+    });
+    observer.observe(canvas);
+  }
+
   paint();
   if (doc.image.dataUrl) {
-    void loadImage(doc.image.dataUrl).then(loaded => { image = loaded; paint(liveDrag); }, onError);
+    void loadImage(doc.image.dataUrl).then(loaded => {
+      image = loaded;
+      syncBufferToDisplay();
+      paint(liveDrag);
+    }, onError);
   } else {
     canvas.classList.add("unavailable");
   }
@@ -235,8 +279,8 @@ export function createStage(
   }
 
   function findBadge(point: Point): Mark | undefined {
-    const px = point.x * logicalW;
-    const py = point.y * logicalH;
+    const px = point.x * uiW;
+    const py = point.y * uiH;
     const pad = 4;
     for (let index = badgeHits.length - 1; index >= 0; index--) {
       const hit = badgeHits[index];

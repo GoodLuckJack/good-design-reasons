@@ -74,15 +74,18 @@ export async function sanitizeRaster(input: Blob, alt: string): Promise<Doc["ima
       throw new Error("The decoded image is too large.");
     }
     const canvas = document.createElement("canvas");
-    let scale = Math.min(1, 3200 / Math.max(image.naturalWidth, image.naturalHeight));
+    let scale = Math.min(1, 4800 / Math.max(image.naturalWidth, image.naturalHeight));
     let dataUrl: string;
     do {
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      canvasContext(canvas).drawImage(image, 0, 0, canvas.width, canvas.height);
+      const ctx = canvasContext(canvas);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       const type = header.type === "image/jpeg" ? "image/jpeg" : "image/png";
       dataUrl = await blobDataUrl(await encodeRaster(canvas, type, 0.94));
-      scale *= 0.7;
+      scale *= 0.8;
     } while (dataUrl.length > maxImageDataUrlLength);
     if (dataUrl === "data:,") throw new Error("The image could not be encoded.");
     return { width: canvas.width, height: canvas.height, alt, dataUrl };
