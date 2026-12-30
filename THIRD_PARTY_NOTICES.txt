@@ -1,0 +1,15 @@
+Good Design Reasons third-party notices
+=======================================
+
+The offline HTML uses project code only. Development dependencies are
+installed from npm. Consult the license files and third-party notices in the
+installed packages for full attribution and license text.
+
+axe-core 4.11.1 — MPL-2.0. See LICENSE and LICENSE-3RD-PARTY.txt.
+esbuild and @esbuild platform binaries 0.27.3 — MIT. See esbuild/LICENSE.md.
+playwright-core 1.62.0 — Apache-2.0. See LICENSE, NOTICE,
+ThirdPartyNotices.txt and the license sidecars in lib/.
+TypeScript 5.9.3 — Apache-2.0. See LICENSE.txt and ThirdPartyNoticeText.txt.
+The owner approved the W3C and Unicode materials for development only.
+The owner also approved the separately credited WHATWG DOM material under
+CC BY 4.0 for development only. See docs/decisions/0002-development-license-exception.md.
